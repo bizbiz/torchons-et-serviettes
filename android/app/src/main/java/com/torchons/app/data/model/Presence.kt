@@ -19,7 +19,7 @@ data class PresenceDayDto(
     val date: String,
     /** confirmed_present / confirmed_absent. */
     val status: String,
-    /** auto_wifi / manual / foyer_init. */
+    /** auto_wifi / manual / foyer_init / completion (a task that freezes was validated that day). */
     val source: String,
 )
 

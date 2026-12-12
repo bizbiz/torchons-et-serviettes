@@ -128,8 +128,9 @@ Les pièces, animaux, extérieurs… qui classent les tâches.
 Allumez ce qui vous sert. Le ⓘ de chaque ligne dit à quoi elle sert.
 
 **Présence et absences** `[presence]`
-Quand tout le monde est absent, les tâches à faire sur place se mettent en pause. Le WiFi
-maison sert à savoir qui est là.
+Quand tout le monde est absent, les tâches à faire sur place se mettent en pause. Un jour sans
+information compte présent : le WiFi maison le confirme, et l'app vous demande quand elle ne
+vous a pas vus.
 
 **Simuler le rattrapage** `[objectives]`
 Essaie un rythme et vois en combien de temps le retard du foyer serait rattrapé.
@@ -372,8 +373,8 @@ The rooms, pets, outdoor areas… that sort the tasks.
 Turn on what helps you. The ⓘ on each line says what it is for.
 
 **Presence and absences** `[presence]`
-When everyone is away, tasks that must be done on site are paused. The home WiFi tells who is
-there.
+When everyone is away, tasks that must be done on site are paused. A day with no information
+counts as home: the home WiFi confirms it, and the app asks you when it has not seen you.
 
 **Simulate the catch-up** `[objectives]`
 Try a pace and see how long it would take to clear the household backlog.

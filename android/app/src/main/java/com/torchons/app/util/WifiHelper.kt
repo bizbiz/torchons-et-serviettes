@@ -14,14 +14,18 @@ import androidx.core.content.ContextCompat
  */
 object WifiHelper {
 
+    /**
+     * Whether the app may read a Wi-Fi name at all: ACCESS_FINE_LOCATION is the only permission
+     * [getCurrentSsid] needs (it reads `WifiManager.connectionInfo`). Says nothing about being
+     * on a Wi-Fi right now, nor about the system's location switch, which also blanks the name.
+     */
+    fun canReadSsid(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
     /** Retourne le SSID du WiFi connecte, ou null si pas connecte ou pas de permission. */
     fun getCurrentSsid(context: Context): String? {
-        // Verifier la permission
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            return null
-        }
+        if (!canReadSsid(context)) return null
 
         // Verifier qu'on est en WiFi
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

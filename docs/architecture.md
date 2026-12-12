@@ -91,6 +91,35 @@ on (`home_freeze_enabled`); a task with no context never freezes. The rule lives
 `shared/test-vectors/absence_freeze.json` (every combination of 0 to 2 contexts): changing the
 rule means changing the table, and both suites fail until both sides follow.
 
+**Which days freeze (decided 2026-12-12).** The freeze moves `today` back by the number of
+`confirmed_absent` days in `presence_days` since the task's last validation
+(`absent_days_since_last_completion`, `services/presence.py`). **A day with no row counts as
+present**: before that date it counted as absent, and a household where nobody recorded presence
+any more saw its on-site tasks pushed back without end (a 14-day sheets task done 10 days ago,
+shown "in 13 days"). Every absence computation follows the same rule (task list, inferred rhythm
+of an uncertain task, retard history). Three sources write presence:
+
+- **Validating a task that freezes** writes the local day (Europe/Paris) of `completed_at` as
+  present, source `completion` (`record_presence_from_completion`), through the completion API
+  (solo or collective) and the `/sync` op (offline, possibly backdated). A `confirmed_absent` row
+  of the same day becomes present: doing on site a task that requires being there proves
+  presence. A row already present keeps its source. A future day is not written.
+- **The home Wi-Fi** at opening (`POST /presence/checkin`): present for today.
+- **The question "were you away?"**: at app opening, household freeze on and the Absences module
+  on, `POST /presence/open-check` (Wi-Fi or not) creates the `RESOLVE_PRESENCE` prompt for the
+  **last 30 days** (yesterday included) with no row after the last known day
+  (`services/presence_question.py`): "We have not seen you at home from the 3rd to the 11th: were
+  you away?". "Away" writes `confirmed_absent` (the freeze applies after the fact), "at home"
+  writes present, "day by day" opens the calendar. Refusing settles nothing: the question comes
+  back at the next opening. The Wi-Fi check-in creates the same prompt.
+
+App side, at every opening: if the household freeze is on and the Wi-Fi name cannot be read
+(location permission missing), a window explains why (absence detection); its switch, turned
+off, cuts the freeze of the WHOLE household (`PUT /foyers/{id}`, admins only), left on it starts
+the permission request, and a refusal brings the window back at the next opening. Validating a
+task that freezes on a Wi-Fi that is not one of the member's home networks offers to add it
+(`HomeNetworkSuggestions`); "no" is remembered on the phone, by network name.
+
 ## Sync ordering
 
 A client that emits a **new type** of `/sync` operation requires the matching server handler

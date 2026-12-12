@@ -93,6 +93,37 @@ class TokenManager @Inject constructor(
         // The first-run welcome screen was dismissed on this phone. Not an auth key: clearAuthData
         // leaves it alone, so a sign-out and a new sign-in do not show the screen again.
         private val FIRST_RUN_WELCOME_SEEN_KEY = booleanPreferencesKey("first_run_welcome_seen")
+        // Home freeze switch of the current household, copied from /api/foyers so the completion
+        // paths can read it offline (the offer to add a Wi-Fi network, HomeNetworkSuggestions).
+        private val HOME_FREEZE_KEY = booleanPreferencesKey("home_freeze_enabled_current_foyer")
+        // Wi-Fi names the member answered "no" to when offered as a home network. Per phone, by
+        // name (lowercase): never offered again. Not an auth key, left alone by clearAuthData.
+        private val DECLINED_HOME_SSIDS_KEY = stringSetPreferencesKey("declined_home_ssids")
+        // How many times the member refused the location permission in the system box. From the
+        // second refusal Android no longer shows that box: the app sends to its settings page.
+        private val LOCATION_REFUSALS_KEY = intPreferencesKey("location_permission_refusals")
+    }
+
+    val locationRefusalsFlow: Flow<Int> = context.dataStore.data.map { it[LOCATION_REFUSALS_KEY] ?: 0 }
+
+    suspend fun countLocationRefusal() {
+        context.dataStore.edit { it[LOCATION_REFUSALS_KEY] = (it[LOCATION_REFUSALS_KEY] ?: 0) + 1 }
+    }
+
+    val homeFreezeEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[HOME_FREEZE_KEY] ?: false }
+
+    suspend fun setCurrentFoyerHomeFreezeEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[HOME_FREEZE_KEY] = enabled }
+    }
+
+    val declinedHomeSsidsFlow: Flow<Set<String>> =
+        context.dataStore.data.map { it[DECLINED_HOME_SSIDS_KEY] ?: emptySet() }
+
+    suspend fun declineHomeSsid(ssid: String) {
+        context.dataStore.edit { prefs ->
+            val declined = prefs[DECLINED_HOME_SSIDS_KEY] ?: emptySet()
+            prefs[DECLINED_HOME_SSIDS_KEY] = declined + ssid.lowercase()
+        }
     }
 
     /** Flow du token JWT. Emet null si aucun token stocke. */

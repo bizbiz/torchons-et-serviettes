@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.torchons.app.core.proposition.PropositionStateHolder
 import com.torchons.app.data.api.ApiService
+import com.torchons.app.data.api.PresenceOpenApi
 import com.torchons.app.data.local.TokenManager
 import com.torchons.app.data.model.FairShareStatus
 import com.torchons.app.data.model.ObjectiveUpdate
@@ -26,10 +27,10 @@ import com.torchons.app.ui.common.RatingRecurrence
 import com.torchons.app.ui.common.UserError
 import com.torchons.app.ui.common.UserErrors
 import com.torchons.app.util.PopupSessionGate
-import com.torchons.app.util.WifiHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -48,6 +49,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     application: Application,
     private val apiService: ApiService,
+    private val presenceOpenApi: PresenceOpenApi,
     private val homeRepository: HomeRepository,
     private val authRepository: AuthRepository,
     private val taskRepository: TaskRepository,
@@ -159,6 +161,16 @@ class HomeViewModel @Inject constructor(
         tokenManager = tokenManager,
         activeTasks = { activeTasks.value },
         refresh = ::refresh,
+    )
+
+    private val presenceOpening = HomePresenceOpening(
+        scope = viewModelScope,
+        application = application,
+        apiService = apiService,
+        presenceOpenApi = presenceOpenApi,
+        tokenManager = tokenManager,
+        refresh = ::refresh,
+        onError = { error -> _uiState.value = _uiState.value.copy(error = error) },
     )
 
     private val rating = HomeRatingActions(
@@ -313,30 +325,26 @@ class HomeViewModel @Inject constructor(
     fun loadData() = refresh()
 
     /**
-     * Checkin presence WiFi au backend (v2 home freeze). Lit le SSID actuel
-     * via WifiHelper et n'appelle POST /presence/checkin QUE si le WiFi maison
-     * est detecte (signal positif uniquement). Si pas de WiFi ou WiFi inconnu,
-     * on ne fait rien — l'absence de signal n'est pas un signal d'absence.
-     *
-     * Le backend insere un confirmed_present pour aujourd'hui et genere un
-     * prompt RESOLVE_PRESENCE s'il y a des jours incertains a resoudre.
+     * Presence at every opening of the home screen (HomePresenceOpening): the Wi-Fi check-in on
+     * the home network (positive signal only: no signal is not an absence), the open-check
+     * question about the recent uncertain days when the household freeze is on, and the window
+     * that asks for the location permission when the Wi-Fi name cannot be read.
      */
-    fun reportPresenceNow() {
-        viewModelScope.launch {
-            try {
-                val homeSsids = tokenManager.homeSsidsFlow.first()
-                if (homeSsids.isEmpty()) return@launch
-                val ctx = getApplication<Application>().applicationContext
-                val current = WifiHelper.getCurrentSsid(ctx) ?: return@launch
-                val isAtHome = homeSsids.any { it.equals(current, ignoreCase = true) }
-                if (!isAtHome) return@launch
-                // Signal positif : on est sur le WiFi maison -> checkin
-                apiService.presenceCheckin()
-            } catch (_: Exception) {
-                // best effort
-            }
-        }
-    }
+    fun reportPresenceNow() = presenceOpening.onOpen()
+
+    /** True while the « why we need your location » window is up (HomeScreen shows it). */
+    val showLocationWindow: StateFlow<Boolean> get() = presenceOpening.showLocationWindow
+
+    fun onLocationAnswered(granted: Boolean) = presenceOpening.onLocationAnswered(granted)
+
+    /** True once Android no longer shows its permission box: the window sends to settings. */
+    val locationSendsToSettings: Flow<Boolean> =
+        presenceOpening.locationRefusals.map { it >= HomePresenceOpening.SETTINGS_AFTER_REFUSALS }
+
+    fun hideLocationWindow() = presenceOpening.hideLocationWindow()
+
+    /** The window's switch turned off then « OK »: the freeze is cut for the whole household. */
+    fun disableHouseholdFreeze() = presenceOpening.disableHouseholdFreeze()
 
     /**
      * Recupere les 3 endpoints projection (v0.8.0) en parallele.

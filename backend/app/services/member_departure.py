@@ -79,12 +79,8 @@ async def bring_back(session: AsyncSession, user: User) -> uuid.UUID | None:
     if left_at is not None:
         membership.left_at = None
         if membership.role == "former_member":
-            # Alone in the household again: they must be able to manage it.
-            others = (await session.execute(select(func.count()).select_from(UserFoyer).where(
-                UserFoyer.foyer_id == foyer_id, UserFoyer.left_at.is_(None),
-                UserFoyer.user_id != user.id,
-            ))).scalar_one()
-            membership.role = "member" if others else "admin"
+            # Every member manages the household (decided 2026-12-12).
+            membership.role = "admin"
         foyer = await session.get(Foyer, foyer_id)
         if foyer is not None:
             foyer.archived_at = None

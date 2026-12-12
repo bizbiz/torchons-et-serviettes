@@ -40,7 +40,7 @@ def _mk_task(rule, created: date, category_id=None, weight=1) -> Task:
     return t
 
 
-def _inputs(task, comps, *, freeze=False, requires_home=False, present=None):
+def _inputs(task, comps, *, freeze=False, requires_home=False, absent=None):
     return _ComputeInputs(
         tasks=[task],
         comps_by_task={task.id: comps},
@@ -49,16 +49,19 @@ def _inputs(task, comps, *, freeze=False, requires_home=False, present=None):
         # Le gel se declare desormais PAR TACHE : la resolution depuis les
         # contextes se fait en amont, elle n'a pas sa place dans ce calcul.
         freezes_by_task={task.id: requires_home},
-        present_dates=sorted(present or []),
+        absent_dates=sorted(absent or []),
     )
 
 
-def test_absent_days_counts_days_without_present_row():
-    # Fenetre (TD-8, TD) exclus -> jours TD-7..TD-1 = 7 jours. Aucun present.
-    assert _absent_days([], TD - timedelta(days=8), TD) == 7
-    # Deux jours confirmes presents dans la fenetre -> 5 absents.
-    present = [TD - timedelta(days=3), TD - timedelta(days=2)]
-    assert _absent_days(present, TD - timedelta(days=8), TD) == 5
+def test_absent_days_counts_only_confirmed_absent_rows():
+    # Fenetre (TD-8, TD) exclus -> jours TD-7..TD-1. Aucun jour declare absent : 0
+    # (un jour sans ligne est present).
+    assert _absent_days([], TD - timedelta(days=8), TD) == 0
+    # Deux jours confirmes absents dans la fenetre -> 2.
+    absent = [TD - timedelta(days=3), TD - timedelta(days=2)]
+    assert _absent_days(absent, TD - timedelta(days=8), TD) == 2
+    # Les bornes sont exclues : le jour de la completion et aujourd'hui ne comptent pas.
+    assert _absent_days([TD - timedelta(days=8), TD], TD - timedelta(days=8), TD) == 0
     # since >= until -> 0.
     assert _absent_days([], TD, TD) == 0
 
@@ -85,10 +88,16 @@ def test_home_freeze_suppresses_historical_retard():
     _, count_off = _retard_at(_inputs(task, comps), TD, _midnight(TD))
     assert count_off == 1
 
-    # Avec freeze + tous les jours absents (present_dates vide) : gelee.
-    inp = _inputs(task, comps, freeze=True, requires_home=True, present=[])
+    # Avec freeze + tous les jours declares absents : gelee.
+    declared = [TD - timedelta(days=d) for d in range(1, 8)]
+    inp = _inputs(task, comps, freeze=True, requires_home=True, absent=declared)
     _, count_on = _retard_at(inp, TD, _midnight(TD))
     assert count_on == 0
+
+    # Avec freeze mais AUCUN jour declare absent (jours sans ligne = presents) : en retard.
+    inp = _inputs(task, comps, freeze=True, requires_home=True, absent=[])
+    _, count_silent = _retard_at(inp, TD, _midnight(TD))
+    assert count_silent == 1
 
 
 def test_task_created_after_boundary_ignored():

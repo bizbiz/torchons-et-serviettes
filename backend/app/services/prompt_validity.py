@@ -50,15 +50,13 @@ Validator = Callable[[AsyncSession, UserPrompt], Awaitable[bool]]
 async def _presence_still_uncertain(session: AsyncSession, prompt: UserPrompt) -> bool:
     """Reste-t-il des jours de présence non renseignés ?
 
-    Import local : `presence` importe ce module pour refermer après un
-    check-in, l'importer en tête créerait un cycle.
+    Même fenêtre et même jour local que la question elle-même
+    (services/presence_question.py).
     """
-    from app.api.presence import _find_uncertain_days
+    from app.services.presence import today_local
+    from app.services.presence_question import find_uncertain_days
 
-    jours = await _find_uncertain_days(
-        session, prompt.foyer_id, datetime.now(timezone.utc).date()
-    )
-    return bool(jours)
+    return bool(await find_uncertain_days(session, prompt.foyer_id, today_local()))
 
 
 async def _task_still_exists(session: AsyncSession, prompt: UserPrompt) -> bool:

@@ -3,15 +3,24 @@
 Fournit les fonctions de comptage des jours absents depuis la table
 presence_days. Utilisees par le calcul d'urgence (suggestions, projection)
 pour decaler effective_today.
+
+Convention (decidee le 2026-12-12) : SEUL un jour `confirmed_absent` gele.
+Un jour sans ligne compte PRESENT. Avant cette date, un jour sans ligne
+comptait absent : un foyer dont plus personne n'enregistrait de presence
+voyait ses taches "sur place" repoussees sans fin (draps de 14 j faits il y
+a 10 j affiches "dans 13 j"). La question "etiez-vous absents ?" posee a
+l'ouverture (services/presence_question.py) sert a declarer les jours
+incertains ; une validation de tache qui gele ecrit sa propre journee comme
+presente (`record_presence_from_completion`).
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Iterable
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.completion import TaskCompletion
@@ -19,6 +28,41 @@ from app.models.foyer import Foyer
 from app.models.presence_day import PresenceDay
 from app.models.task import Task
 from app.services.task_flags import task_ids_freezing_when_away
+from app.utils.row_lock import lock_key, presence_key
+
+# Timezone de reference pour la granularite jour.
+# Hardcode Europe/Paris — app couple FR, pas de multi-timezone.
+try:
+    from zoneinfo import ZoneInfo
+    TZ_LOCAL = ZoneInfo("Europe/Paris")
+except (ImportError, KeyError):
+    # Fallback UTC+2 (CEST, heure d'ete Paris — acceptable pour un jour calendaire)
+    TZ_LOCAL = timezone(timedelta(hours=2))
+
+#: Source of a presence row written because a freezing task was completed.
+SOURCE_COMPLETION = "completion"
+
+
+def today_local() -> date:
+    """Date du jour en Europe/Paris."""
+    return datetime.now(TZ_LOCAL).date()
+
+
+def local_day(moment: datetime) -> date:
+    """The Europe/Paris calendar day of `moment` (naive datetimes are read as UTC)."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(TZ_LOCAL).date()
+
+
+def count_days_between(days: Iterable[date], since_date: date, until_date: date) -> int:
+    """How many of `days` fall strictly between since_date and until_date.
+
+    The one counting rule shared by every absence computation (tasks list,
+    inferred interval): the window is (since_date, until_date), both excluded.
+    """
+    start = since_date + timedelta(days=1)
+    return sum(1 for d in days if start <= d < until_date)
 
 
 async def count_absent_days_since(
@@ -30,35 +74,26 @@ async def count_absent_days_since(
     """Compte le nombre de jours confirmed_absent dans presence_days entre
     since_date (exclus) et until_date (exclus).
 
-    Les jours sans ligne (incertains / non resolus) sont aussi comptes comme
-    absents — c'est le comportement "freeze par defaut" tant que l'user n'a
-    pas resolu.
+    Les jours sans ligne (incertains / non resolus) ne comptent PAS : ils sont
+    presents tant que personne n'a declare une absence.
 
     Utilisation typique :
     - since_date = date de la derniere completion de la tache
     - until_date = today
     """
-    if since_date >= until_date:
-        return 0
-
     start = since_date + timedelta(days=1)
-    total_days = (until_date - start).days
-    if total_days <= 0:
+    if start >= until_date:
         return 0
 
-    # Compter les jours confirmes presents dans la fenetre
     result = await session.execute(
         select(func.count(PresenceDay.id)).where(
             PresenceDay.foyer_id == foyer_id,
             PresenceDay.date >= start,
             PresenceDay.date < until_date,
-            PresenceDay.status == "confirmed_present",
+            PresenceDay.status == "confirmed_absent",
         )
     )
-    present_count = result.scalar() or 0
-
-    # Les jours non-presents (absents confirmes + jours sans ligne) = total - presents
-    return total_days - present_count
+    return result.scalar() or 0
 
 
 async def get_absent_days_map(
@@ -70,7 +105,8 @@ async def get_absent_days_map(
     """Version batch : compte les jours absents pour plusieurs taches.
 
     since_dates = {task_id: date_derniere_completion}
-    Retourne {task_id: nb_jours_absents}
+    Retourne {task_id: nb_jours_absents} ; seuls les jours confirmed_absent
+    comptent (un jour sans ligne est present).
 
     Optimise pour eviter N queries — charge tous les presence_days pertinents
     en une seule requete.
@@ -85,29 +121,21 @@ async def get_absent_days_map(
     if start >= until_date:
         return {tid: 0 for tid in since_dates}
 
-    # Charger tous les jours presents dans la fenetre globale
+    # Charger tous les jours absents confirmes dans la fenetre globale
     result = await session.execute(
         select(PresenceDay.date).where(
             PresenceDay.foyer_id == foyer_id,
             PresenceDay.date >= start,
             PresenceDay.date < until_date,
-            PresenceDay.status == "confirmed_present",
+            PresenceDay.status == "confirmed_absent",
         )
     )
-    present_dates: set[date] = {row[0] for row in result.all()}
+    absent_dates: set[date] = {row[0] for row in result.all()}
 
-    # Pour chaque tache, compter les jours non-presents depuis sa completion
-    absent_map = {}
-    for task_id, since in since_dates.items():
-        task_start = since + timedelta(days=1)
-        if task_start >= until_date:
-            absent_map[task_id] = 0
-            continue
-        total = (until_date - task_start).days
-        present = sum(1 for d in present_dates if d >= task_start)
-        absent_map[task_id] = total - present
-
-    return absent_map
+    return {
+        task_id: count_days_between(absent_dates, since, until_date)
+        for task_id, since in since_dates.items()
+    }
 
 
 async def compute_absent_days_for_tasks(
@@ -122,9 +150,9 @@ async def compute_absent_days_for_tasks(
     Pour chaque tache :
     - Renvoie 0 si foyer.home_freeze_enabled = False
     - Renvoie 0 si aucun contexte de la tache ne la fait geler
-    - Sinon, compte les jours non-presents entre la derniere completion (ou
-      created_at si jamais faite) et `until_date` (exclus). Les jours sans
-      ligne presence_day comptent comme absents (comportement freeze).
+    - Sinon, compte les jours confirmed_absent entre la derniere completion
+      (ou created_at si jamais faite) et `until_date` (exclus). Les jours
+      sans ligne presence_day comptent comme presents.
 
     Utilise pour exposer `absent_days_since_last_completion` sur les reponses
     GET /api/tasks afin que le frontend Android decale `today` localement
@@ -242,10 +270,10 @@ async def get_absent_dates(
     """Retourne les dates explicitement confirmed_absent (foyer-level) dans
     la fenetre [since_date, until_date] inclusive.
 
-    Contrairement a count_absent_days_since / get_absent_days_map, les jours
-    sans ligne presence_day ne sont PAS consideres absents — sert au gel
-    des streaks ou un jour incertain doit casser le streak comme un jour
-    ordinaire sans completion (incite l'user a resoudre via le dialog).
+    Meme convention que count_absent_days_since / get_absent_days_map : les
+    jours sans ligne presence_day ne sont PAS absents. Sert au gel des
+    streaks, ou un jour incertain casse le streak comme un jour ordinaire
+    sans completion (incite l'user a resoudre via la question de presence).
     """
     if since_date > until_date:
         return set()
@@ -269,14 +297,14 @@ async def seed_initial_presence(
     """Pre-remplit `presence_days` avec `days` jours confirmed_present a la
     creation d'un foyer (today inclus, en remontant).
 
-    Sans ca, le Home-freeze v2 compte tout jour sans ligne presence comme
-    absent ("freeze par defaut tant que non confirme present") : sur un
-    foyer neuf qui n'a jamais fait de check-in WiFi, les taches
-    requires_home avec historique backdate (import catalogue, completions
-    seedees) paraissent jamais en retard (today decale en arriere). Friction
-    vecue au dogfood 2026-05-16 ("Aspirateur dans 6j"). On part donc d'une
-    presence confirmee par defaut sur l'annee ecoulee ; les jours futurs
-    sans check-in restent geres par le freeze normal.
+    Historique : tant qu'un jour sans ligne comptait absent, un foyer neuf
+    qui n'avait jamais fait de check-in WiFi voyait ses taches requires_home
+    paraitre jamais en retard (dogfood 2026-05-16, "Aspirateur dans 6j"), et
+    cette presence par defaut etait la rustine. Depuis le 2026-12-12 un jour
+    sans ligne compte present : le seed n'est plus necessaire au calcul, il
+    reste pour que le calendrier d'un foyer neuf soit rempli et que
+    `_find_uncertain_days` (qui s'arrete sans historique) ait un point de
+    depart.
 
     Source dediee "foyer_init" (vs "manual"/"auto_wifi") pour l'audit.
     Idempotent : n'insere pas un (foyer, date) deja present.
@@ -313,3 +341,58 @@ async def seed_initial_presence(
         )
         inserted += 1
     return inserted
+
+
+async def record_presence_from_completion(
+    session: AsyncSession,
+    foyer_id: uuid.UUID,
+    task_id: uuid.UUID,
+    completed_at: datetime,
+) -> bool:
+    """Someone did a task that needs a presence: that day, the household was home.
+
+    Called by both completion writers (REST `complete` / `complete-collective`
+    and the /sync INSERT, which can be offline and backdated). Writes the
+    Europe/Paris day of `completed_at` as `confirmed_present`, source
+    `completion`, but only for a task that freezes during an absence
+    (task_flags.task_ids_freezing_when_away): a task that does not need anyone
+    on site proves nothing about presence.
+
+    Existing row of that day:
+    - `confirmed_present`: left alone, source included (nothing is gained by
+      rewriting it, and a manual or Wi-Fi source is the better evidence);
+    - `confirmed_absent`: switched to present. A completion of a task that
+      needs somebody on site is a better proof than an absence declared (or
+      guessed) for the same day, and the freeze must not swallow a day on
+      which the work was visibly done.
+
+    A day later than today (a clock ahead of the server, a wrong date) is not
+    written. Returns True when a row was inserted or changed.
+    """
+    day = local_day(completed_at)
+    if day > today_local():
+        return False
+    if task_id not in await task_ids_freezing_when_away(session, [task_id]):
+        return False
+
+    # Same lock as PUT /presence, check-in and the prompt answer: one writer per foyer.
+    await lock_key(session, presence_key(foyer_id))
+    row = (await session.execute(
+        select(PresenceDay).where(
+            PresenceDay.foyer_id == foyer_id,
+            PresenceDay.date == day,
+        )
+    )).scalar_one_or_none()
+    if row is None:
+        session.add(PresenceDay(
+            foyer_id=foyer_id,
+            date=day,
+            status="confirmed_present",
+            source=SOURCE_COMPLETION,
+        ))
+        return True
+    if row.status == "confirmed_absent":
+        row.status = "confirmed_present"
+        row.source = SOURCE_COMPLETION
+        return True
+    return False

@@ -70,7 +70,10 @@ internal class SettingsFoyerActions(
                 rollback = { replaceFoyer(foyer.id) { foyer } },
             ) { apiService.updateFoyer(foyer.id, fields) }
             when (result) {
-                is OnlineResult.Done -> result.body?.let { updated -> currentFoyer.value = updated }
+                is OnlineResult.Done -> result.body?.let { updated ->
+                    currentFoyer.value = updated
+                    tokenManager.setCurrentFoyerHomeFreezeEnabled(updated.homeFreezeEnabled)
+                }
                 is OnlineResult.Failed -> onError(result.error)
             }
         }
@@ -113,6 +116,7 @@ internal class SettingsFoyerActions(
                         current.gamificationEnabled,
                     )
                     tokenManager.setCurrentFoyerName(current.name)
+                    tokenManager.setCurrentFoyerHomeFreezeEnabled(current.homeFreezeEnabled)
                 }
             }
         } catch (_: Exception) {}

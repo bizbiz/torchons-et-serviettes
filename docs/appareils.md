@@ -60,7 +60,8 @@ handsets share one identity and cutting either cuts both.
 **2. Everyone sees only THEIR devices.** `UserFoyer.role` (`admin`/`member`) is read in two
 places only: `update_foyer` (`backend/app/api/foyers.py`, household settings) and
 `verify_purchase` (`backend/app/api/billing.py`, activating premium for the whole household);
-both require `admin`. The device routes (`backend/app/api/devices.py`) deliberately ignore it.
+both require `admin`, which every active member has been since 2026-12-12 (migration
+`d3e4f5a6b7c8`). The device routes (`backend/app/api/devices.py`) deliberately ignore it.
 No power of one member over another member's session or data exists today: letting one member
 sign another one out would be the first, and device revocation is not the feature that should
 introduce it.

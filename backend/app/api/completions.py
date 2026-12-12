@@ -37,6 +37,7 @@ from app.services.recurrence import (
     is_uncertain,
 )
 from app.services.completion_guard import refuse_collective_duplicate, refuse_recent_duplicate
+from app.services.presence import count_days_between, record_presence_from_completion
 from app.services.task_flags import NO_FLAGS, resolve_flags_for_tasks
 from app.services.delegations import settle_task_delegations
 from app.utils.changelog import record_change
@@ -131,29 +132,25 @@ async def _recompute_inferred_interval(
         freeze_enabled = bool(foyer_result.scalar() or False)
 
     if requires_home and freeze_enabled:
-        # Batch : charger tous les jours presents dans la plage globale
+        # Batch : charger tous les jours absents confirmes dans la plage globale
+        # (un jour sans ligne est present, cf services/presence.py).
         global_start = times[0].date() + timedelta(days=1)
         global_end = times[-1].date()  # exclusive
         absent_per_gap = []
         if global_start < global_end:
-            present_result = await session.execute(
+            absent_result = await session.execute(
                 select(PresenceDay.date).where(
                     PresenceDay.foyer_id == foyer_id,
                     PresenceDay.date >= global_start,
                     PresenceDay.date < global_end,
-                    PresenceDay.status == "confirmed_present",
+                    PresenceDay.status == "confirmed_absent",
                 )
             )
-            present_dates = {row[0] for row in present_result.all()}
+            absent_dates = {row[0] for row in absent_result.all()}
             for i in range(1, len(times)):
-                gs = times[i - 1].date() + timedelta(days=1)
-                ge = times[i].date()
-                if gs >= ge:
-                    absent_per_gap.append(0)
-                    continue
-                total = (ge - gs).days
-                present = sum(1 for d in present_dates if gs <= d < ge)
-                absent_per_gap.append(total - present)
+                absent_per_gap.append(
+                    count_days_between(absent_dates, times[i - 1].date(), times[i].date())
+                )
         else:
             absent_per_gap = [0] * (len(times) - 1)
 
@@ -165,9 +162,12 @@ async def _recompute_inferred_interval(
 async def _after_completion(
     session: AsyncSession, task: Task, foyer_id: UUID, user_id: str, completed_at: datetime,
 ) -> None:
-    """What a REST completion changes beyond its rows: the inferred interval of an uncertain
-    task, and the end of the task's « À faire aujourd'hui » delegation (services/delegations.py).
+    """What a REST completion changes beyond its rows: the day of a task that freezes becomes a
+    present day (services/presence.py, first: the interval below counts absent days), the inferred
+    interval of an uncertain task, and the end of the task's « À faire aujourd'hui » delegation
+    (services/delegations.py).
     """
+    await record_presence_from_completion(session, foyer_id, task.id, completed_at)
     await _recompute_inferred_interval(session, task, foyer_id)
     await settle_task_delegations(session, task.id, user_id, foyer_id, completed_at)
 

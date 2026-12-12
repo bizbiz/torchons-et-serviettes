@@ -318,7 +318,7 @@ async def join_pairing(
         UserFoyer(
             user_id=new_user.id,
             foyer_id=pt.foyer_id,
-            role="member",
+            role="admin",
         )
     )
 

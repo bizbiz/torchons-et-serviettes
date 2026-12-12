@@ -78,7 +78,7 @@ class _ComputeInputs:
     #: Par TACHE : gele-t-elle pendant une absence ? Resolu depuis ses
     #: contextes (presence exigee ET besoin qui ne monte pas tout seul).
     freezes_by_task: dict[UUID, bool]
-    present_dates: list[date]  # dates confirmed_present, triees asc
+    absent_dates: list[date]  # dates confirmed_absent, triees asc
 
 
 async def _load_compute_inputs(session: AsyncSession, foyer_id: UUID) -> _ComputeInputs:
@@ -125,38 +125,38 @@ async def _load_compute_inputs(session: AsyncSession, foyer_id: UUID) -> _Comput
     ).scalar_one_or_none()
     freeze_enabled = foyer.home_freeze_enabled if foyer else False
     freezes_by_task: dict[UUID, bool] = {}
-    present_dates: list[date] = []
+    absent_dates: list[date] = []
     if freeze_enabled:
         gelantes = await task_ids_freezing_when_away(session, [t.id for t in tasks])
         freezes_by_task = {t.id: t.id in gelantes for t in tasks}
-        pres_rows = (
+        absent_rows = (
             await session.execute(
                 select(PresenceDay.date).where(
                     PresenceDay.foyer_id == foyer_id,
-                    PresenceDay.status == "confirmed_present",
+                    PresenceDay.status == "confirmed_absent",
                 )
             )
         ).all()
-        present_dates = sorted(row[0] for row in pres_rows)
+        absent_dates = sorted(row[0] for row in absent_rows)
 
     return _ComputeInputs(
-        tasks, comps_by_task, earliest_date, freeze_enabled, freezes_by_task, present_dates
+        tasks, comps_by_task, earliest_date, freeze_enabled, freezes_by_task, absent_dates
     )
 
 
-def _absent_days(present_dates: list[date], since_date: date, until_date: date) -> int:
+def _absent_days(absent_dates: list[date], since_date: date, until_date: date) -> int:
     """Jours absents dans (since_date, until_date), bornes exclues.
 
-    Meme convention que presence.get_absent_days_map : les jours sans ligne
-    confirmed_present comptent comme absents. absent = total - presents.
+    Meme convention que presence.get_absent_days_map : seuls les jours
+    confirmed_absent (`absent_dates`, triees) comptent ; un jour sans ligne
+    est present.
     """
     start = since_date + timedelta(days=1)
     if start >= until_date:
         return 0
-    total = (until_date - start).days
-    lo = bisect.bisect_left(present_dates, start)
-    hi = bisect.bisect_left(present_dates, until_date)
-    return total - (hi - lo)
+    lo = bisect.bisect_left(absent_dates, start)
+    hi = bisect.bisect_left(absent_dates, until_date)
+    return hi - lo
 
 
 def _retard_at(inp: _ComputeInputs, target_date: date, boundary: datetime) -> tuple[int, int]:
@@ -197,7 +197,7 @@ def _retard_at(inp: _ComputeInputs, target_date: date, boundary: datetime) -> tu
                 if last_completed
                 else (task.created_at.date() if task.created_at else target_date)
             )
-            absent = _absent_days(inp.present_dates, since, target_date)
+            absent = _absent_days(inp.absent_dates, since, target_date)
         eff_today = compute_effective_today(
             target_date,
             task_requires_home=requires_home,

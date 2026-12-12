@@ -152,7 +152,7 @@
     <!-- (6) Présence & absences -->
     <string name="foyer_presence_section_title">Présence &amp; absences</string>
     <string name="foyer_presence_section_tooltip_title">Présence &amp; absences</string>
-    <string name="foyer_presence_section_tooltip_description">Les jours où le foyer est absent, les tâches à faire sur place arrêtent de vieillir, puis reprennent au retour. L\'app sait que tu es là quand tu l\'ouvres sur ton WiFi maison&#160;; pour les autres jours, elle te pose la question. Un jour resté sans réponse compte comme une absence.</string>
+    <string name="foyer_presence_section_tooltip_description">Les jours où le foyer est absent, les tâches à faire sur place arrêtent de vieillir, puis reprennent au retour. L\'app sait que tu es là quand tu l\'ouvres sur ton WiFi maison&#160;; quand elle ne t\'a pas vu depuis un moment, elle te demande si vous étiez absents. Un jour sans information compte comme présent&#160;: seules les absences déclarées mettent les tâches en pause.</string>
     <string name="foyer_presence_freeze_title">Mettre en pause si tout le monde est absent</string>
     <string name="foyer_presence_freeze_subtitle">Les tâches à faire sur place arrêtent de vieillir les jours où le foyer est absent.</string>
     <string name="foyer_presence_hide_off_wifi_section_title">Masquer hors WiFi</string>
@@ -623,6 +623,31 @@
         <item quantity="one">%d jour non confirmé</item>
         <item quantity="other">%d jours non confirmés</item>
     </plurals>
+
+    <!-- Présence à l'ouverture : la question « étiez-vous absents ? » (prompt RESOLVE_PRESENCE) -->
+    <string name="presence_question_title">Étiez-vous absents ?</string>
+    <string name="presence_question_range">On ne vous a pas vus à la maison du %1$s au %2$s : étiez-vous absents ?</string>
+    <string name="presence_question_one_day">On ne vous a pas vus à la maison le %1$s : étiez-vous absents ?</string>
+    <string name="presence_question_hint">Absents, les tâches à faire sur place sont mises en pause pour ces jours-là.</string>
+    <string name="presence_question_absent">Absents</string>
+    <string name="presence_question_present">Présents</string>
+    <string name="presence_question_pick">Choisir jour par jour</string>
+
+    <!-- Présence à l'ouverture : fenêtre qui explique la permission de localisation -->
+    <string name="presence_location_title">Détecter vos absences</string>
+    <string name="presence_location_why">Pour savoir si vous êtes à la maison, l\'app lit le nom du Wi-Fi, et Android ne le permet qu\'avec l\'accès à la localisation. Ainsi, quand personne n\'est là, les tâches à faire sur place se mettent en pause et ne s\'accumulent pas.</string>
+    <string name="presence_location_example">Par exemple : vous partez une semaine en vacances, et à votre retour les draps ne sont pas en retard.</string>
+    <string name="presence_location_switch">Détecter les absences du foyer</string>
+    <string name="presence_location_off_hint">Désactivé, le gel des tâches est coupé pour tout le foyer : les tâches à faire sur place continuent de s\'accumuler pendant une absence.</string>
+    <string name="presence_location_authorize">Autoriser la localisation</string>
+    <string name="presence_location_open_settings">Ouvrir les réglages</string>
+
+    <!-- Validation d'une tâche sur place : proposer d'ajouter le Wi-Fi courant aux réseaux maison -->
+    <string name="home_network_title">Ajouter ce Wi-Fi ?</string>
+    <string name="home_network_text">Vous êtes connecté·e à « %1$s », qui ne fait pas partie de vos réseaux maison. Est-ce le Wi-Fi de chez vous ? Il servira à savoir que vous êtes à la maison.</string>
+    <string name="home_network_declined_hint">Si vous répondez non, on ne vous reproposera plus ce réseau.</string>
+    <string name="home_network_add">Ajouter</string>
+    <string name="home_network_decline">Non</string>
 
     <!-- HomeScreen — salutation + boutons -->
     <string name="home_greeting_format">Bonjour %1$s&#160;!</string>
@@ -1126,7 +1151,7 @@
     <string name="presence_legend_current">Liseré indigo = série en cours</string>
     <string name="presence_help_title">Calendrier de présence</string>
     <string name="presence_help_title_streak">Calendrier de présence et séries</string>
-    <string name="presence_help_body">Ce calendrier dit à l’app quels jours quelqu’un était à la maison. Pendant une absence, les tâches à faire sur place arrêtent de vieillir.\n\n• Vert = présent : journée confirmée à la maison.\n• Rouge doux = absent : journée confirmée hors de la maison (les tâches de la maison sont en pause ce jour-là).\n• Gris = non renseigné : aucune information pour ce jour. Un jour non renseigné compte comme absent ; pose les jours présents pour corriger.\n\nL’icône WiFi marque un jour détecté automatiquement, l’icône main un jour posé à la main. Un jour posé à la main n’est jamais écrasé par la détection.\n\nLa détection automatique est facultative : elle s’appuie sur le WiFi maison déclaré dans ce même écran (section Présence et absences). Sans WiFi déclaré, renseigne les jours à la main ici.</string>
+    <string name="presence_help_body">Ce calendrier dit à l’app quels jours quelqu’un était à la maison. Pendant une absence, les tâches à faire sur place arrêtent de vieillir.\n\n• Vert = présent : journée confirmée à la maison.\n• Rouge doux = absent : journée confirmée hors de la maison (les tâches de la maison sont en pause ce jour-là).\n• Gris = non renseigné : aucune information pour ce jour. Un jour non renseigné compte comme présent : seuls les jours rouges mettent les tâches en pause ; pose les jours d’absence pour les geler.\n\nL’icône WiFi marque un jour détecté automatiquement, l’icône main un jour posé à la main. Un jour posé à la main n’est jamais écrasé par la détection.\n\nLa détection automatique est facultative : elle s’appuie sur le WiFi maison déclaré dans ce même écran (section Présence et absences). Sans WiFi déclaré, renseigne les jours à la main ici.</string>
     <string name="presence_help_streak">\n\n— Séries —\nL’étoile : ce membre a fait au moins une tâche ce jour-là. Le liseré or entoure les jours de la meilleure série (record), le liseré indigo ceux de la série en cours. Une série continue à travers les jours d’absence confirmés, et s’interrompt sur un jour non renseigné ou un jour présent sans aucune tâche.</string>
     <string name="completion_duplicate_today">Déjà validée à %1$s : elle ne compte qu’une fois.</string>
     <string name="completion_duplicate_day">Déjà validée le %1$s à %2$s : elle ne compte qu’une fois.</string>
@@ -1817,7 +1842,7 @@
     <string name="help_foyer_settings_4_title">Fonctionnalités du foyer</string>
     <string name="help_foyer_settings_4_text">Allumez ce qui vous sert. Le ⓘ de chaque ligne dit à quoi elle sert.</string>
     <string name="help_foyer_settings_5_title">Présence et absences</string>
-    <string name="help_foyer_settings_5_text">Quand tout le monde est absent, les tâches à faire sur place se mettent en pause. Le WiFi maison sert à savoir qui est là.</string>
+    <string name="help_foyer_settings_5_text">Quand tout le monde est absent, les tâches à faire sur place se mettent en pause. Un jour sans information compte présent : le WiFi maison le confirme, et l\'app vous demande quand elle ne vous a pas vus.</string>
     <string name="help_foyer_settings_6_title">Simuler le rattrapage</string>
     <string name="help_foyer_settings_6_text">Essaie un rythme et vois en combien de temps le retard du foyer serait rattrapé.</string>
     <string name="help_foyer_settings_7_title">Bonus et malus</string>

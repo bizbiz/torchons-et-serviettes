@@ -1,22 +1,28 @@
 """Routes presence — systeme hybride WiFi auto + resolution manuelle (v2).
 
+Convention : un jour SANS ligne est PRESENT ; seul un confirmed_absent gele
+(services/presence.py). Les jours "incertains" (sans ligne, apres le dernier
+jour connu) sont soumis a l'utilisateur par la question RESOLVE_PRESENCE
+(services/presence_question.py) pour qu'il declare ses absences.
+
 Le client Android appelle POST /api/presence/checkin quand il detecte le WiFi
 maison au lancement de l'app (signal positif uniquement). Le backend :
 1. Insere un confirmed_present dans presence_days pour aujourd'hui.
-2. Detecte les jours incertains (sans ligne) entre le dernier jour confirme
-   et hier.
+2. Detecte les jours incertains (fenetre de 30 jours).
 3. S'il y a des jours incertains, insere un prompt RESOLVE_PRESENCE (priority
    max) pour chaque user du foyer.
 
+POST /api/presence/open-check fait les etapes 2 et 3 sans WiFi, a l'ouverture
+de l'app, quand le gel du foyer est actif.
+
 Note : le PresenceWorker en arriere-plan a ete supprime car les restrictions
 Android recentes (Doze, background limits) empechent son execution fiable.
-Le seul signal automatique est le check WiFi a l'ouverture de l'app.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -27,13 +33,18 @@ from app.auth import get_current_user
 from app.database import get_session
 from app.utils.errors import LocalizedHTTPException
 from app.models.completion import TaskCompletion
-from app.models.enums import PromptType, PromptResolution
+from app.models.foyer import Foyer
 from app.models.presence_day import PresenceDay
 from app.models.task import Task
 from app.models.user_foyer import UserFoyer
-from app.models.user_prompt import UserPrompt
 from app.services.module_discovery import propose_module
-from app.services.presence import count_absent_days_since
+from app.services.modules import is_module_enabled
+from app.services.presence import count_absent_days_since, today_local as _today_local
+from app.services.presence_question import (
+    close_stale_presence_prompts,
+    ensure_resolve_prompt,
+    find_uncertain_days,
+)
 from app.utils.row_lock import lock_key, presence_key
 from app.utils.scoping import current_foyer_uuid, visible_to
 
@@ -43,26 +54,6 @@ from app.utils.scoping import current_foyer_uuid, visible_to
 ABSENCE_PROPOSAL_THRESHOLD_DAYS = 3
 
 router = APIRouter(prefix="/api", tags=["presence"])
-
-# Timezone de reference pour la granularite jour.
-# Hardcode Europe/Paris — app couple FR, pas de multi-timezone.
-try:
-    from zoneinfo import ZoneInfo
-    TZ_LOCAL = ZoneInfo("Europe/Paris")
-except (ImportError, KeyError):
-    from datetime import timezone as _tz
-    # Fallback UTC+2 (CEST, heure d'ete Paris — acceptable pour un jour calendaire)
-    TZ_LOCAL = _tz(timedelta(hours=2))
-
-# Seuil au-dela duquel on passe en mode simplifie (pas de calendrier
-# jour par jour, mais un ecran avec "absent depuis le X").
-CALENDAR_MAX_DAYS = 30
-
-
-def _today_local() -> date:
-    """Date du jour en Europe/Paris."""
-    return datetime.now(TZ_LOCAL).date()
-
 
 # Plage maximale pour GET /presence — borne anti-abus (un foyer ne peut pas
 # demander des annees de donnees d'un coup).
@@ -77,7 +68,7 @@ class PresenceDayOut(BaseModel):
 
     date: date
     status: str  # confirmed_present / confirmed_absent
-    source: str  # auto_wifi / manual / foyer_init
+    source: str  # auto_wifi / manual / foyer_init / completion
 
     model_config = {"from_attributes": True}
 
@@ -273,10 +264,8 @@ async def put_presence(
     # L'edition manuelle du calendrier est le chemin par lequel l'utilisateur
     # remplit REELLEMENT ses jours — et c'est celui qui ne refermait rien. Le
     # prompt reclamait donc indefiniment des jours deja renseignes.
-    from datetime import datetime as _dt
-    aujourdhui = _dt.now(timezone.utc).date()
-    if not await _find_uncertain_days(session, foyer_uuid, aujourdhui):
-        await _close_stale_presence_prompts(session, foyer_uuid)
+    if not await find_uncertain_days(session, foyer_uuid, _today_local()):
+        await close_stale_presence_prompts(session, foyer_uuid)
 
     await session.commit()
     return [PresenceDayOut.model_validate(r) for r in touched]
@@ -326,16 +315,16 @@ async def checkin(
     await session.flush()
 
     # 2. Detecter les jours incertains
-    uncertain = await _find_uncertain_days(session, foyer_uuid, today)
+    uncertain = await find_uncertain_days(session, foyer_uuid, today)
 
     # 3. Generer un prompt RESOLVE_PRESENCE si des jours sont incertains —
     # et le refermer s'il n'y en a plus. La branche `else` est le defaut
     # corrige le 2026-08-23 : sans elle, un prompt survivait au remplissage
     # des jours qu'il reclamait.
     if uncertain:
-        await _ensure_resolve_prompt(session, foyer_uuid, uncertain, today)
+        await ensure_resolve_prompt(session, foyer_uuid, uncertain, today)
     else:
-        await _close_stale_presence_prompts(session, foyer_uuid)
+        await close_stale_presence_prompts(session, foyer_uuid)
 
     # 4. P4 — proposer le module Absences si le foyer revient d'une absence.
     #
@@ -362,151 +351,36 @@ async def checkin(
     return {"ok": True}
 
 
-async def _find_uncertain_days(
-    session: AsyncSession,
-    foyer_id: uuid.UUID,
-    today: date,
-) -> list[date]:
-    """Retourne les jours sans ligne dans presence_days entre le dernier
-    jour confirme et hier (inclus). Retourne [] si aucun jour incertain.
+@router.post("/presence/open-check")
+async def open_check(
+    session: AsyncSession = Depends(get_session),
+    current: dict = Depends(get_current_user),
+):
+    """App opening, with or without the home Wi-Fi: ask about the uncertain days.
+
+    Writes no presence row. When the household's freeze is on and recent days
+    (last 30, yesterday included) have no row after the last known day, makes
+    sure each member has a pending RESOLVE_PRESENCE prompt, the same one the
+    Wi-Fi check-in creates; answering it writes `confirmed_absent` or
+    `confirmed_present` through the prompt resolution. Without the freeze the
+    days weigh on nothing, so nobody is asked.
+
+    Returns {"ok": true, "uncertain_days": n}.
     """
-    yesterday = today - timedelta(days=1)
+    foyer_uuid = current_foyer_uuid(current)
+    freeze_enabled = bool((await session.execute(
+        select(Foyer.home_freeze_enabled).where(Foyer.id == foyer_uuid)
+    )).scalar() or False)
+    # The question is served only while the « Absences et présence » module is on
+    # (PROMPT_TYPE_MODULE): not generating what would be muted anyway.
+    if not freeze_enabled or not await is_module_enabled(session, foyer_uuid, "presence"):
+        return {"ok": True, "uncertain_days": 0}
 
-    # Trouver le dernier jour confirme avant aujourd'hui
-    last_confirmed_result = await session.execute(
-        select(PresenceDay.date)
-        .where(
-            PresenceDay.foyer_id == foyer_id,
-            PresenceDay.date < today,
-        )
-        .order_by(PresenceDay.date.desc())
-        .limit(1)
-    )
-    last_confirmed_date = last_confirmed_result.scalar_one_or_none()
-
-    if last_confirmed_date is None:
-        # Aucun historique de presence — pas de jours incertains a resoudre
-        # (on ne peut pas demander a l'user de resoudre depuis la nuit des temps).
-        return []
-
-    # Jours entre last_confirmed_date+1 et yesterday (inclus)
-    start = last_confirmed_date + timedelta(days=1)
-    if start > yesterday:
-        return []  # pas de trou
-
-    # Charger les jours deja resolus dans la fenetre
-    resolved_result = await session.execute(
-        select(PresenceDay.date).where(
-            PresenceDay.foyer_id == foyer_id,
-            PresenceDay.date >= start,
-            PresenceDay.date <= yesterday,
-        )
-    )
-    resolved_dates = {row[0] for row in resolved_result.all()}
-
-    # Les jours sans ligne sont incertains
-    uncertain = []
-    cursor = start
-    while cursor <= yesterday:
-        if cursor not in resolved_dates:
-            uncertain.append(cursor)
-        cursor += timedelta(days=1)
-
-    return uncertain
-
-
-async def _close_stale_presence_prompts(
-    session: AsyncSession,
-    foyer_id: uuid.UUID,
-) -> int:
-    """Referme les prompts de présence qui n'ont plus d'objet.
-
-    Appelé UNIQUEMENT quand `_find_uncertain_days` ne rend plus rien : on ne
-    referme jamais sur une supposition, seulement sur la mesure qui dit que la
-    question ne se pose plus.
-
-    Sans ça, un prompt créé alors que des jours manquaient survit à leur
-    remplissage, et l'app le réaffiche à chaque ouverture — le seul chemin qui
-    le refermait était la réponse à la pop-up, jamais l'édition du calendrier.
-    """
-    en_attente = (await session.execute(
-        select(UserPrompt).where(
-            UserPrompt.foyer_id == foyer_id,
-            UserPrompt.type == PromptType.RESOLVE_PRESENCE,
-            UserPrompt.resolved_at.is_(None),
-        )
-    )).scalars().all()
-
-    maintenant = datetime.now(timezone.utc)
-    for prompt in en_attente:
-        prompt.resolved_at = maintenant
-        # ANSWERED et non DISMISSED : les jours ONT été renseignés, par un
-        # autre chemin. DISMISSED dirait que l'utilisateur a refusé.
-        prompt.resolution = PromptResolution.ANSWERED
-    if en_attente:
-        await session.flush()
-    return len(en_attente)
-
-
-async def _ensure_resolve_prompt(
-    session: AsyncSession,
-    foyer_id: uuid.UUID,
-    uncertain_days: list[date],
-    today: date,
-) -> None:
-    """Cree un prompt RESOLVE_PRESENCE par user du foyer (si pas deja pending).
-
-    Si un prompt RESOLVE_PRESENCE pending existe deja pour un user, on le met
-    a jour avec les jours incertains actualises.
-    """
-    # Determiner le mode
-    nb = len(uncertain_days)
-    if nb > CALENDAR_MAX_DAYS:
-        mode = "simplified"
+    today = _today_local()
+    uncertain = await find_uncertain_days(session, foyer_uuid, today)
+    if uncertain:
+        await ensure_resolve_prompt(session, foyer_uuid, uncertain, today)
     else:
-        mode = "calendar"
-
-    last_confirmed_date = uncertain_days[0] - timedelta(days=1)
-
-    context = {
-        "mode": mode,
-        "last_confirmed_date": last_confirmed_date.isoformat(),
-    }
-    if mode == "calendar":
-        context["uncertain_days"] = [d.isoformat() for d in uncertain_days]
-    else:
-        context["uncertain_days_count"] = nb
-
-    # Membres ACTIFS du foyer (un ancien membre recevait aussi la question)
-    foyer_users = await session.execute(
-        select(UserFoyer.user_id).where(
-            UserFoyer.foyer_id == foyer_id, UserFoyer.left_at.is_(None),
-        )
-    )
-    user_ids = [row[0] for row in foyer_users.all()]
-
-    for uid in user_ids:
-        # Check si un prompt RESOLVE_PRESENCE est deja pending
-        existing_result = await session.execute(
-            select(UserPrompt).where(
-                UserPrompt.user_id == uid,
-                UserPrompt.foyer_id == foyer_id,
-                UserPrompt.type == PromptType.RESOLVE_PRESENCE,
-                UserPrompt.resolved_at.is_(None),
-            ).limit(1)
-        )
-        existing = existing_result.scalar_one_or_none()
-
-        if existing is not None:
-            # Mettre a jour le contexte (les jours incertains ont pu changer)
-            existing.context = context
-        else:
-            session.add(UserPrompt(
-                user_id=uid,
-                foyer_id=foyer_id,
-                type=PromptType.RESOLVE_PRESENCE,
-                priority=10,  # priorite max
-                context=context,
-            ))
-
-    await session.flush()
+        await close_stale_presence_prompts(session, foyer_uuid)
+    await session.commit()
+    return {"ok": True, "uncertain_days": len(uncertain)}

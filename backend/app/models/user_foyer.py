@@ -26,7 +26,9 @@ class UserFoyer(Base):
         UUID(as_uuid=True), ForeignKey("foyers.id", ondelete="CASCADE"), primary_key=True
     )
     # "admin" peut modifier les settings du foyer, inviter/kicker. "member" non.
-    role: Mapped[str] = mapped_column(String(20), default="member", nullable=False)
+    # Since 2026-12-12 every active member is "admin" (migration d3e4f5a6b7c8); "member" is
+    # only read for rows written before.
+    role: Mapped[str] = mapped_column(String(20), default="admin", nullable=False)
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

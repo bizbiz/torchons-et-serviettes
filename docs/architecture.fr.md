@@ -97,6 +97,35 @@ activé (`home_freeze_enabled`) ; une tâche sans contexte ne gèle pas. La règ
 la règle, c'est changer la table, et les deux suites échouent tant que les deux côtés ne suivent
 pas.
 
+**Quels jours gèlent (décidé le 12/12/2026).** Le gel recule `today` du nombre de jours
+`confirmed_absent` de `presence_days` écoulés depuis la dernière validation de la tâche
+(`absent_days_since_last_completion`, `services/presence.py`). **Un jour sans ligne compte
+présent** : avant cette date il comptait absent, et un foyer où plus personne n'enregistrait de
+présence voyait ses tâches « sur place » repoussées sans fin (draps de 14 j faits il y a 10 j,
+affichés « dans 13 j »). Tout calcul d'absence suit la même règle (liste des tâches, rythme
+inféré d'une tâche incertaine, historique du retard). Trois sources écrivent la présence :
+
+- **Valider une tâche qui gèle** écrit le jour local (Europe/Paris) de `completed_at` comme
+  présent, source `completion` (`record_presence_from_completion`), par l'API de validation
+  (seule ou collective) comme par l'op `/sync` (hors ligne, éventuellement antidatée). Une ligne
+  `confirmed_absent` du même jour passe en présent : faire sur place une tâche qui exige d'être
+  là prouve la présence. Une ligne déjà présente garde sa source. Un jour futur n'est pas écrit.
+- **Le Wi-Fi maison** à l'ouverture (`POST /presence/checkin`) : présent pour aujourd'hui.
+- **La question « étiez-vous absents ? »** : à l'ouverture de l'app, gel du foyer actif et
+  module Absences allumé, `POST /presence/open-check` (hors Wi-Fi aussi) crée le prompt
+  `RESOLVE_PRESENCE` pour les **30 derniers jours** (hier compris) sans ligne après le dernier jour
+  connu (`services/presence_question.py`) : « On ne vous a pas vus à la maison du 3 au 11/12 :
+  étiez-vous absents ? ». « Absents » écrit `confirmed_absent` (le gel s'applique après coup),
+  « présents » écrit présent, « jour par jour » ouvre le calendrier. Refuser ne règle rien : la
+  question revient à l'ouverture suivante. Le check-in Wi-Fi crée le même prompt.
+
+Côté app, à chaque ouverture : si le gel du foyer est actif et que le nom du Wi-Fi est illisible
+(permission de localisation absente), une fenêtre explique pourquoi (détection d'absence) ;
+son interrupteur, éteint, coupe le gel de **tout** le foyer (`PUT /foyers/{id}`, réservé aux
+admins), allumé il lance la demande de permission, et un refus la ramène à l'ouverture suivante.
+Valider une tâche qui gèle sur un Wi-Fi absent des réseaux maison du membre propose de l'ajouter
+(`HomeNetworkSuggestions`) ; « non » est mémorisé sur le téléphone, par nom de réseau.
+
 ## Ordre de synchronisation
 
 Un client qui émet un **nouveau type** d'opération `/sync` exige que le gestionnaire serveur

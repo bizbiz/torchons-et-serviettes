@@ -56,6 +56,8 @@ fun PromptModal(
     onBumpLater: () -> Unit,
     onBumpIgnore: () -> Unit,
     onOpenPresenceCalendar: () -> Unit = {},
+    /** The « were you away? » answer: the payload of the prompt resolution (`days` map). */
+    onAnswerPresence: (Map<String, Any?>) -> Unit = {},
     onOpenFrequencyVote: (taskId: String, requesterName: String) -> Unit = { _, _ -> },
     onOpenEffortVote: (taskId: String, requesterName: String) -> Unit = { _, _ -> },
     /** P4 — l'user accepte la proposition : le backend active le module. */
@@ -71,12 +73,22 @@ fun PromptModal(
             onIgnore = onBumpIgnore,
         )
         "RESOLVE_PRESENCE" -> {
-            // P4b.2 (one modal to rule them all) : delegue au caller pour
-            // ouvrir StreakCalendarModal au lieu d'un dialog dedie. Les
-            // edits de presence se font via PUT /presence (taps dans le
-            // modal); a la fermeture, le caller resout le prompt en
-            // ANSWERED sans payload (les jours sont deja persistes).
-            onOpenPresenceCalendar()
+            // With the list of uncertain days: the « were you away? » question (answering
+            // resolves the prompt with the days, PresenceQuestionDialog). Without it (the old
+            // "simplified" prompt): P4b.2, delegated to the caller which opens
+            // StreakCalendarModal; presence edits go through PUT /presence (taps in the modal)
+            // and the caller resolves the prompt ANSWERED without payload on close.
+            val days = presenceQuestionDays(prompt.context)
+            if (days.isEmpty()) {
+                onOpenPresenceCalendar()
+            } else {
+                PresenceQuestionDialog(
+                    days = days,
+                    onAnswer = { status -> onAnswerPresence(presenceAnswer(days, status)) },
+                    onPickDays = onOpenPresenceCalendar,
+                    onDismiss = onDismiss,
+                )
+            }
         }
         "VOTE_FREQUENCY" -> {
             val taskId = prompt.context["task_id"]?.toString().orEmpty()

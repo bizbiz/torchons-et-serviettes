@@ -242,6 +242,7 @@ fun HomeScreen(
                 streakCalendarFromPrompt = true
                 streakCalendarUserId = userId
             },
+            onAnswerPresence = { days -> viewModel.resolveCurrentPrompt("ANSWERED", days) },
             onOpenFrequencyVote = { taskId, requester ->
                 viewModel.openFrequencyVoteFromPrompt(taskId, requester)
             },
@@ -261,6 +262,19 @@ fun HomeScreen(
                 // de prompt et le resolvent sans rien afficher.
                 viewModel.resolveCurrentPrompt("DISMISSED", mapOf("declined" to true))
             },
+        )
+    }
+
+    // Why the app wants the location permission (freeze on, Wi-Fi name unreadable): each opening.
+    // Never stacked on a prompt: it waits for the prompt to close.
+    val showLocationWindow by viewModel.showLocationWindow.collectAsState()
+    val locationSendsToSettings by viewModel.locationSendsToSettings.collectAsState(initial = false)
+    if (showLocationWindow && !(uiState.showPromptModal && uiState.currentPrompt != null)) {
+        PresencePermissionDialog(
+            sendToSettings = locationSendsToSettings,
+            onAnswered = { granted -> viewModel.onLocationAnswered(granted) },
+            onDisableFreeze = { viewModel.disableHouseholdFreeze() },
+            onDismiss = { viewModel.hideLocationWindow() },
         )
     }
 

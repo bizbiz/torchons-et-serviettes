@@ -161,7 +161,7 @@ async def test_coming_back_inside_the_window(client, member, how):
 
     user, uf, solo = await _b_state(member)
     assert user.deleted_at is None
-    assert uf.left_at is None and uf.role == "member"
+    assert uf.left_at is None and uf.role == "admin"
     assert solo.is_active is True and solo.suspended_at is None
     token = confirm.json()["token"]
     r = await client.get("/api/tasks", headers={"Authorization": f"Bearer {token}"})

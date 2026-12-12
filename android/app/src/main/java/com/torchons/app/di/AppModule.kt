@@ -148,6 +148,12 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun providePresenceOpenApi(retrofit: Retrofit): com.torchons.app.data.api.PresenceOpenApi {
+        return retrofit.create(com.torchons.app.data.api.PresenceOpenApi::class.java)
+    }
+
+    @Provides
+    @Singleton
     fun provideRatingPromptApi(retrofit: Retrofit): com.torchons.app.data.api.RatingPromptApi {
         return retrofit.create(com.torchons.app.data.api.RatingPromptApi::class.java)
     }

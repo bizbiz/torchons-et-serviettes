@@ -62,7 +62,8 @@ elle, deux téléphones partagent une identité et couper l'un coupe l'autre.
 **2. Chacun ne voit que SES appareils.** Le champ `UserFoyer.role` (`admin`/`member`) est lu à
 deux endroits seulement : `update_foyer` (`backend/app/api/foyers.py`, réglages du foyer) et
 `verify_purchase` (`backend/app/api/billing.py`, activation du premium pour tout le foyer) ;
-les deux exigent `admin`. Les routes d'appareils (`backend/app/api/devices.py`) l'ignorent
+les deux exigent `admin`, que tout membre actif est depuis le 12/12/2026 (migration
+`d3e4f5a6b7c8`). Les routes d'appareils (`backend/app/api/devices.py`) l'ignorent
 volontairement. Aucun pouvoir d'un membre sur la session ou les données d'un autre n'existe
 aujourd'hui : donner à un membre le pouvoir de déconnecter un autre membre serait le premier,
 et la révocation d'appareil n'est pas la fonctionnalité qui doit l'introduire.

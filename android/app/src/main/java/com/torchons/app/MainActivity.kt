@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.CompositionLocalProvider
 import com.torchons.app.core.network.BackendHealthMonitor
 import com.torchons.app.core.network.VersionGateMonitor
+import com.torchons.app.ui.common.HomeNetworkSuggestionHost
 import com.torchons.app.ui.common.LocalIsOnline
 import com.torchons.app.ui.gate.AppUpdateRequiredScreen
 import com.torchons.app.data.local.TokenManager
@@ -188,4 +189,6 @@ private fun TorchonsApp(initialToken: String?) {
         navController = navController,
         startDestination = startDestination
     )
+    // « Add this Wi-Fi to your home networks? »: follows a task validation made on any screen.
+    HomeNetworkSuggestionHost()
 }

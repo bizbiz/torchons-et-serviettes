@@ -1,5 +1,6 @@
 package com.torchons.app.data.repository
 
+import com.torchons.app.core.presence.HomeNetworkSuggestions
 import com.torchons.app.data.api.ApiHttpException
 import com.torchons.app.data.api.ApiService
 import com.torchons.app.data.local.dao.CompletionDao
@@ -47,6 +48,7 @@ class TaskRepository @Inject constructor(
     private val collectiveWriter: CollectiveCompletionWriter,
     private val refreshGuard: CompletionRefreshGuard,
     private val votesCache: TaskVotesCache,
+    private val homeNetworkSuggestions: HomeNetworkSuggestions,
 ) {
 
     // -------------------------------------------------------------------
@@ -218,6 +220,11 @@ class TaskRepository @Inject constructor(
         // Duplicate check + optimistic row + queued op in one transaction, in the application's
         // scope: see CompletionLedger. Fails with DuplicateCompletionException on a duplicate.
         completionWriter.complete(taskId, completedAt, completedBy, notes)
+            .also { if (it.isSuccess) offerHomeNetwork(taskId, completedAt) }
+
+    /** « Add this Wi-Fi to your home networks? » after a validation (HomeNetworkSuggestions). */
+    private suspend fun offerHomeNetwork(taskId: String, completedAt: String?) =
+        homeNetworkSuggestions.afterCompletion(getCachedTaskById(taskId)?.contexts, completedAt)
 
     /**
      * Supprime une completion en offline-first : delete local OPTIMISTE immediat (l'urgence de la
@@ -257,6 +264,7 @@ class TaskRepository @Inject constructor(
         notes: String? = null,
     ): Result<CollectiveCompletionResponse> =
         collectiveWriter.complete(taskId, participantUserIds, completedAt, notes)
+            .also { if (it.isSuccess) offerHomeNetwork(taskId, completedAt) }
 
     // -------------------------------------------------------------------
     // Historique de modification — observe / refresh / vote frequence

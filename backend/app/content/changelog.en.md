@@ -1,5 +1,20 @@
 # Release notes
 
+## v0.49.0 — 2026-12-12
+
+### Absences
+- Due dates are no longer pushed back when the app does not know whether you were home: a day
+  without information counts as a day at home. Only declared absences pause tasks.
+- On opening, the app asks "We didn't see you at home from … to …: were you away?", even off
+  the home Wi-Fi. Answer for the whole stretch or day by day.
+- Completing a task that must be done on site counts as being home that day.
+- When the app cannot read the Wi-Fi, a window explains why it needs location, and lets you
+  allow it or turn absence detection off.
+- Completing a task on an unknown Wi-Fi offers to add it to the home networks.
+
+### Household
+- Every member of a household can change its settings.
+
 ## v0.48.1 — 2026-11-21
 
 ### Fixes

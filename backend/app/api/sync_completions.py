@@ -26,6 +26,7 @@ from app.services.bonus_malus import (
 )
 from app.services.completion_guard import duplicates_recent_completion, lock_completion_slot
 from app.services.delegations import settle_task_delegations
+from app.services.presence import record_presence_from_completion
 from app.utils.errors import LocalizedHTTPException
 from app.utils.scoping import assert_active_members, user_foyer_ids, visible_to
 
@@ -91,6 +92,10 @@ async def _insert_completion(
     )
     comp.completed_at = completed_at_eff
     session.add(comp)
+    if task is not None:
+        # A task that freezes was done that day: the household was home (before the
+        # interval recompute, which counts absent days).
+        await record_presence_from_completion(session, owner, task_id, completed_at_eff)
     await recompute_interval_of_task(session, task_id)
     await settle_task_delegations(session, task_id, user_id, owner, completed_at_eff)
     return comp.id

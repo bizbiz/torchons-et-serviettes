@@ -1,5 +1,21 @@
 # Notes de version
 
+## v0.49.0 — 2026-12-12
+
+### Absences
+- Les échéances ne sont plus repoussées quand l'app ne sait pas si vous étiez à la maison : un
+  jour sans information compte comme un jour de présence. Seules les absences déclarées mettent
+  les tâches en pause.
+- À l'ouverture, l'app demande « On ne vous a pas vus à la maison du … au … : étiez-vous
+  absents ? », même hors du Wi-Fi maison. On répond en bloc ou jour par jour.
+- Valider une tâche à faire sur place compte comme une présence ce jour-là.
+- Quand l'app ne peut pas lire le Wi-Fi, une fenêtre explique pourquoi elle a besoin de la
+  localisation, et permet de l'autoriser ou de couper la détection des absences.
+- Valider une tâche sur un Wi-Fi inconnu propose de l'ajouter aux réseaux de la maison.
+
+### Foyer
+- Tous les membres d'un foyer peuvent en changer les réglages.
+
 ## v0.48.1 — 2026-11-21
 
 ### Corrections
