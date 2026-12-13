@@ -21,6 +21,10 @@ import com.torchons.app.R
  * L'argument `long` distingue affichage compact ("j" / "sem." / "mois") du
  * long ("jour(s)" / "semaine(s)" / "mois"). Les libelles sont localises via
  * `Resources` (cles `duration_*` dans strings.xml).
+ *
+ * Display is deliberately independent of the input unit ([DurationUnit]): 7 days typed in
+ * "Jours" still reads "1 semaine". The user enters the value however they like; the label is
+ * simplified for reading (decided by Quentin, 2026-12-13).
  */
 object DurationFormat {
 
