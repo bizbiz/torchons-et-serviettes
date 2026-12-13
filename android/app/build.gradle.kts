@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
     id("com.google.gms.google-services")
+    alias(libs.plugins.detekt)
 }
 
 // Config lue depuis local.properties (gitignore) avec fallback gradle
@@ -307,4 +308,32 @@ dependencies {
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("androidx.test.ext:junit-ktx:1.2.1")
     testImplementation("androidx.room:room-testing:2.6.1")
+}
+
+// detekt (2026-12-13): the exact MEASURE of what the code-budget hook only estimates by counting
+// braces (function length, `LongMethod`, threshold 60 like the hook's alert). A measuring tool,
+// not a gate: `ignoreFailures` lets the build pass, the report says what exceeds.
+// Run `./gradlew detekt`, then read `app/build/reports/detekt/detekt.txt`. Rules and thresholds:
+// `config/detekt/detekt.yml`, on top of the default configuration.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    ignoreFailures = true
+    source.setFrom("src/main/java", "src/test/java")
+}
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    reports {
+        txt.required.set(true)
+        html.required.set(true)
+        xml.required.set(false)
+        sarif.required.set(false)
+        md.required.set(false)
+    }
+}
+// detekt 1.23.8 is compiled against Kotlin 2.0.21 and will not run with the 2.1.20 compiler the
+// project's resolution would force on it: its own configuration keeps its own version.
+configurations.matching { it.name == "detekt" }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin") useVersion("2.0.21")
+    }
 }
