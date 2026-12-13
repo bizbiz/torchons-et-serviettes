@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,20 +41,17 @@ fun FrequencyScaleSlider(
 
     Column(modifier = modifier.fillMaxWidth()) {
         val units = DurationUnit.values().toList()
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            units.forEachIndexed { idx, u ->
-                SegmentedButton(
-                    selected = unit == u,
-                    onClick = {
-                        if (u != unit) {
-                            onDaysChange(FrequencyScale.daysFor(u, FrequencyScale.countFor(u, days)))
-                            unit = u
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(idx, units.size),
-                ) { Text(stringResource(u.labelRes)) }
-            }
-        }
+        FittingSegmentedRow(
+            choices = units.map { SegmentChoice(stringResource(it.labelRes), stringResource(it.shortRes)) },
+            selectedIndex = units.indexOf(unit),
+            onSelect = { idx ->
+                val u = units[idx]
+                if (u != unit) {
+                    onDaysChange(FrequencyScale.daysFor(u, FrequencyScale.countFor(u, days)))
+                    unit = u
+                }
+            },
+        )
         Spacer(Modifier.height(8.dp))
         label()
         Slider(

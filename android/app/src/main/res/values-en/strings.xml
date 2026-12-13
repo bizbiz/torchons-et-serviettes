@@ -1076,6 +1076,10 @@
     <string name="duration_unit_days_label">Days</string>
     <string name="duration_unit_weeks_label">Weeks</string>
     <string name="duration_unit_months_label">Months</string>
+    <!-- Short labels, shown in segmented buttons when the full ones do not fit (large font) -->
+    <string name="duration_unit_days_short">D</string>
+    <string name="duration_unit_weeks_short">Wk</string>
+    <string name="duration_unit_months_short">Mo</string>
 
     <!-- RatingDialog -->
     <plurals name="rating_pending_count">
@@ -1356,6 +1360,8 @@
     <string name="frequency_vote_requester_format">%1$s asked you to re-vote on this task.</string>
     <string name="frequency_vote_mode_simple">Regular</string>
     <string name="frequency_vote_mode_variable">By month</string>
+    <string name="frequency_vote_mode_simple_short">Fixed</string>
+    <string name="frequency_vote_mode_variable_short">Monthly</string>
     <string name="frequency_vote_prompt">How often do you think this task should be done?</string>
     <string name="frequency_vote_every_format">Every %1$s</string>
     <string name="frequency_vote_variable_header">Cadence per month (days between two)</string>

@@ -84,10 +84,15 @@ object DurationFormat {
  * (l'enum lui-meme reste FR pour eviter de churn les call sites du
  * type `DurationUnit.JOURS`).
  */
-enum class DurationUnit(@StringRes val labelRes: Int, val days: Int) {
-    JOURS(R.string.duration_unit_days_label, 1),
-    SEMAINES(R.string.duration_unit_weeks_label, 7),
-    MOIS(R.string.duration_unit_months_label, 30);
+enum class DurationUnit(
+    @StringRes val labelRes: Int,
+    val days: Int,
+    // Short label for segmented buttons that cannot fit the full one (FittingSegmentedRow).
+    @StringRes val shortRes: Int,
+) {
+    JOURS(R.string.duration_unit_days_label, 1, R.string.duration_unit_days_short),
+    SEMAINES(R.string.duration_unit_weeks_label, 7, R.string.duration_unit_weeks_short),
+    MOIS(R.string.duration_unit_months_label, 30, R.string.duration_unit_months_short);
 
     fun toDays(value: Int): Int = (value * days).coerceAtLeast(1)
 

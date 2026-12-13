@@ -1088,6 +1088,10 @@
     <string name="duration_unit_days_label">Jours</string>
     <string name="duration_unit_weeks_label">Semaines</string>
     <string name="duration_unit_months_label">Mois</string>
+    <!-- Short labels, shown in segmented buttons when the full ones do not fit (large font) -->
+    <string name="duration_unit_days_short">J</string>
+    <string name="duration_unit_weeks_short">Sem.</string>
+    <string name="duration_unit_months_short">Mois</string>
 
     <!-- RatingDialog -->
     <plurals name="rating_pending_count">
@@ -1370,6 +1374,8 @@
     <string name="frequency_vote_requester_format">%1$s t\'a demandé de revoter sur cette tâche.</string>
     <string name="frequency_vote_mode_simple">Régulière</string>
     <string name="frequency_vote_mode_variable">Selon le mois</string>
+    <string name="frequency_vote_mode_simple_short">Fixe</string>
+    <string name="frequency_vote_mode_variable_short">Par mois</string>
     <string name="frequency_vote_prompt">Selon toi, tous les combien faut-il faire cette tâche&#160;?</string>
     <string name="frequency_vote_every_format">Tous les %1$s</string>
     <string name="frequency_vote_variable_header">Cadence par mois (jours entre 2 fois)</string>

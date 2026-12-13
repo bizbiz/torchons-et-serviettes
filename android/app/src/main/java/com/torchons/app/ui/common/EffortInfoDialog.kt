@@ -192,25 +192,23 @@ private fun EffortVoteRow(
     val res = LocalContext.current.resources
     val summary = effortPointsToTime(points)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isMe) FontWeight.Bold else FontWeight.Medium,
-            )
-            Text(
-                text = summary + (formatVoteDate(res, updatedAt)?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        actionButton()
-    }
+    TextWithTrailingAction(
+        text = {
+            Column {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isMe) FontWeight.Bold else FontWeight.Medium,
+                )
+                Text(
+                    text = summary + (formatVoteDate(res, updatedAt)?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        action = actionButton,
+    )
 }
 
 private val DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy")

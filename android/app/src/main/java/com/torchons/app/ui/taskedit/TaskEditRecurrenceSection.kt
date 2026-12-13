@@ -20,9 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.torchons.app.R
+import com.torchons.app.ui.common.FittingSegmentedRow
+import com.torchons.app.ui.common.SegmentChoice
 import com.torchons.app.ui.common.InfoTooltip
 import com.torchons.app.ui.common.recurrenceSentence
 import com.torchons.app.ui.common.submitKeyboardActions
@@ -244,16 +243,12 @@ internal fun TaskEditRecurrenceSection(
 
         // Toggle d'unite [Jours | Semaines | Mois]
         val units = DurationUnit.values().toList()
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            units.forEachIndexed { idx, u ->
-                SegmentedButton(
-                    selected = unit == u,
-                    onClick = { viewModel.updateRecurrenceUnit(u) },
-                    shape = SegmentedButtonDefaults.itemShape(idx, units.size),
-                    enabled = !isVoteLocked,
-                ) { Text(stringResource(u.labelRes)) }
-            }
-        }
+        FittingSegmentedRow(
+            choices = units.map { SegmentChoice(stringResource(it.labelRes), stringResource(it.shortRes)) },
+            selectedIndex = units.indexOf(unit),
+            onSelect = { viewModel.updateRecurrenceUnit(units[it]) },
+            enabled = !isVoteLocked,
+        )
         Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
             value = uiState.recurrenceFieldText,
@@ -382,14 +377,11 @@ internal fun TaskEditRecurrenceSection(
             "NORMAL" to stringResource(R.string.task_tolerance_normal),
             "SOUPLE" to stringResource(R.string.task_tolerance_souple),
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            tolerances.forEachIndexed { idx, (value, label) ->
-                SegmentedButton(
-                    selected = uiState.tolerance == value,
-                    onClick = { viewModel.updateTolerance(value) },
-                    shape = SegmentedButtonDefaults.itemShape(idx, tolerances.size),
-                ) { Text(label) }
-            }
-        }
+        // Tolerance labels are already short: no abbreviation, only the check icon goes.
+        FittingSegmentedRow(
+            choices = tolerances.map { (_, label) -> SegmentChoice(label) },
+            selectedIndex = tolerances.indexOfFirst { it.first == uiState.tolerance },
+            onSelect = { viewModel.updateTolerance(tolerances[it].first) },
+        )
     }
 }

@@ -16,9 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -139,18 +136,20 @@ fun FrequencyVoteDialog(
                 Spacer(Modifier.height(12.dp))
 
                 // Toggle Reguliere / Selon le mois
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = voteMode == VoteMode.SIMPLE,
-                        onClick = { voteMode = VoteMode.SIMPLE },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    ) { Text(stringResource(R.string.frequency_vote_mode_simple)) }
-                    SegmentedButton(
-                        selected = voteMode == VoteMode.VARIABLE,
-                        onClick = { voteMode = VoteMode.VARIABLE },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    ) { Text(stringResource(R.string.frequency_vote_mode_variable)) }
-                }
+                FittingSegmentedRow(
+                    choices = listOf(
+                        SegmentChoice(
+                            stringResource(R.string.frequency_vote_mode_simple),
+                            stringResource(R.string.frequency_vote_mode_simple_short),
+                        ),
+                        SegmentChoice(
+                            stringResource(R.string.frequency_vote_mode_variable),
+                            stringResource(R.string.frequency_vote_mode_variable_short),
+                        ),
+                    ),
+                    selectedIndex = if (voteMode == VoteMode.SIMPLE) 0 else 1,
+                    onSelect = { voteMode = if (it == 0) VoteMode.SIMPLE else VoteMode.VARIABLE },
+                )
                 Spacer(Modifier.height(12.dp))
 
                 Text(

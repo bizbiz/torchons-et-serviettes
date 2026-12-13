@@ -217,6 +217,8 @@ fun RatingDialog(
                                     DurationFormat.formatDaysHuman(res, daysValue.toInt(), long = true),
                                 ),
                                 style = MaterialTheme.typography.labelLarge,
+                                // Wraps instead of pushing the info icon out of the dialog (large font).
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             InfoTooltip(
