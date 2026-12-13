@@ -156,14 +156,8 @@ fun TaskEditScreen(
         snackbarHost = { ImeSnackbarHost(snackbarHostState) },
         topBar = {
             PrimaryTopBar(
-                title = {
-                    Text(
-                        text = if (uiState.isEditMode) stringResource(R.string.task_edit_title_edit)
-                        else stringResource(R.string.task_edit_title_new),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
+                title = if (uiState.isEditMode) stringResource(R.string.task_edit_title_edit)
+                else stringResource(R.string.task_edit_title_new),
                 onBack = onBack,
                 actions = {
                     if (uiState.isEditMode && taskId != null) {

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.R
 
 /**
@@ -33,7 +34,7 @@ fun OnboardingStubScreen(title: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { TopBarTitle(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

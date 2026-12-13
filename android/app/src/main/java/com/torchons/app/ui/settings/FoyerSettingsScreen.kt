@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.ui.common.ActionErrorDialog
 import com.torchons.app.ui.common.LocalIsOnline
 import com.torchons.app.ui.common.NetworkNeededSlot
@@ -143,7 +144,7 @@ fun FoyerSettingsScreen(
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(foyerName, fontWeight = FontWeight.Bold)
+                        TopBarTitle(foyerName, fontWeight = FontWeight.Bold)
                     }
                 },
                 onBack = onBack,

@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.R
 import com.torchons.app.data.model.DeviceDto
 import com.torchons.app.ui.common.ReloadOnReconnect
@@ -79,7 +80,7 @@ fun DevicesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.mydevices_title)) },
+                title = { TopBarTitle(stringResource(R.string.mydevices_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)

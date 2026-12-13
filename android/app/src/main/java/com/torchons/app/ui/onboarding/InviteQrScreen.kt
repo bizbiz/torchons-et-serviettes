@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.core.clipboard.copySensitiveToClipboard
 import com.torchons.app.R
 import com.torchons.app.ui.common.ReloadOnReconnect
@@ -73,7 +74,7 @@ fun InviteQrScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(titleText) },
+                title = { TopBarTitle(titleText) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.ui.common.ImeSnackbarHost
 import com.torchons.app.ui.common.dismissKeyboardThen
 import com.torchons.app.ui.common.submitKeyboardActions
@@ -104,7 +105,7 @@ fun CreateFoyerWizardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.wizard_title_format, shownStep, totalSteps)) },
+                title = { TopBarTitle(stringResource(R.string.wizard_title_format, shownStep, totalSteps)) },
                 navigationIcon = {
                     IconButton(
                         onClick = {

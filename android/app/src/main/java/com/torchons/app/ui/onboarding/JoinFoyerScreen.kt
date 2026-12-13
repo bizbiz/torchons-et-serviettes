@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.ui.common.ImeSnackbarHost
 import com.torchons.app.ui.common.dismissKeyboardThen
 import com.torchons.app.ui.common.submitKeyboardActions
@@ -88,7 +89,7 @@ fun JoinFoyerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.welcome_join_foyer)) },
+                title = { TopBarTitle(stringResource(R.string.welcome_join_foyer)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.R
 import androidx.compose.ui.platform.LocalContext
 import com.torchons.app.ui.common.LocalIsOnline
@@ -126,7 +127,7 @@ fun ContextsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.contexts_title)) },
+                title = { TopBarTitle(stringResource(R.string.contexts_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

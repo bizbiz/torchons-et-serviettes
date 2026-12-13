@@ -11,7 +11,27 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.torchons.app.R
+
+/**
+ * [PrimaryTopBar] with a plain text title, bold and on one line ([TopBarTitle]): the form the
+ * task and task edit screens use, so that a long title can never wrap out of the bar.
+ */
+@Composable
+fun PrimaryTopBar(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    PrimaryTopBar(
+        title = {
+            TopBarTitle(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        },
+        onBack = onBack,
+        actions = actions,
+    )
+}
 
 /**
  * The coloured top bar of the detail screens (task, task edit, household settings): primary

@@ -305,13 +305,7 @@ fun TaskDetailScreen(
         snackbarHost = { ImeSnackbarHost(snackbarHostState) },
         topBar = {
             PrimaryTopBar(
-                title = {
-                    Text(
-                        text = uiState.task?.title ?: stringResource(R.string.task_detail_title_fallback),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
+                title = uiState.task?.title ?: stringResource(R.string.task_detail_title_fallback),
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { uiState.task?.let { onClone(it.id) } }) {

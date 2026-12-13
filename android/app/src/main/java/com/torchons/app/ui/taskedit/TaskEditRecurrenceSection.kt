@@ -249,18 +249,21 @@ internal fun TaskEditRecurrenceSection(
             onSelect = { viewModel.updateRecurrenceUnit(units[it]) },
             enabled = !isVoteLocked,
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        // The question sits above the field, free to wrap: as the field label it overlapped the
+        // field border at a large font scale. The label keeps only the unit, one short word.
+        Text(
+            text = stringResource(
+                R.string.task_edit_every_n_format,
+                stringResource(unit.labelRes).lowercase(),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
             value = uiState.recurrenceFieldText,
             onValueChange = { viewModel.updateRecurrenceFieldText(it) },
-            label = {
-                Text(
-                    stringResource(
-                        R.string.task_edit_every_n_format,
-                        stringResource(unit.labelRes).lowercase(),
-                    )
-                )
-            },
+            label = { Text(stringResource(unit.labelRes)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             keyboardActions = submitKeyboardActions(),

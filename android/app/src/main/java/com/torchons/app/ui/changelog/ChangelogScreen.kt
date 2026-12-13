@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.torchons.app.ui.common.TopBarTitle
 import com.torchons.app.R
 import com.torchons.app.data.api.ApiService
 import com.torchons.app.ui.common.ReloadOnReconnect
@@ -113,7 +114,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
+                    TopBarTitle(
                         text = if (version != null)
                             stringResource(R.string.changelog_screen_title_with_version_format, version!!)
                         else stringResource(R.string.changelog_screen_title)
