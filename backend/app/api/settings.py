@@ -43,6 +43,9 @@ class SettingsResponse(BaseModel):
     hide_home_tasks_off_wifi: bool
     # « À faire aujourd'hui » reminders at 12/16/20 h Paris time (personal).
     notif_today_reminders: bool = True
+    notif_today_announcement: bool = True
+    notif_revote: bool = True
+    notif_revote_answered: bool = True
     # Read-only: may the automatic rating pop-up show now? Moved by
     # POST /api/rating-prompt/outcome, never by the PUT below.
     rating_prompt_due: bool
@@ -63,6 +66,9 @@ class SettingsUpdate(BaseModel):
     gamification_enabled: bool | None = None
     hide_home_tasks_off_wifi: bool | None = None
     notif_today_reminders: bool | None = None
+    notif_today_announcement: bool | None = None
+    notif_revote: bool | None = None
+    notif_revote_answered: bool | None = None
 
 
 async def _load_or_create_user_foyer(
@@ -130,6 +136,9 @@ async def get_settings(
         gamification_enabled=settings.gamification_enabled,
         hide_home_tasks_off_wifi=settings.hide_home_tasks_off_wifi,
         notif_today_reminders=settings.notif_today_reminders,
+        notif_today_announcement=settings.notif_today_announcement,
+        notif_revote=settings.notif_revote,
+        notif_revote_answered=settings.notif_revote_answered,
         rating_prompt_due=is_due(settings, datetime.now(timezone.utc)),
     )
 
@@ -190,5 +199,8 @@ async def update_settings(
         gamification_enabled=settings.gamification_enabled,
         hide_home_tasks_off_wifi=settings.hide_home_tasks_off_wifi,
         notif_today_reminders=settings.notif_today_reminders,
+        notif_today_announcement=settings.notif_today_announcement,
+        notif_revote=settings.notif_revote,
+        notif_revote_answered=settings.notif_revote_answered,
         rating_prompt_due=is_due(settings, datetime.now(timezone.utc)),
     )

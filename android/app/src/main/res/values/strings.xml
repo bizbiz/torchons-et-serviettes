@@ -926,16 +926,11 @@
 
     <string name="settings_notif_section_title">Notifications</string>
     <string name="settings_notif_daily_title">Résumé quotidien</string>
-    <string name="settings_notif_daily_subtitle">Recevoir un résumé de tes tâches chaque jour</string>
     <string name="settings_notif_hour_format">Heure&#160;: %1$dh00</string>
     <string name="settings_notif_urgent_title">Tâches passées en retard</string>
-    <string name="settings_notif_urgent_subtitle">Notification quand une tâche passe en rouge</string>
     <string name="settings_notif_solo_title">Quand quelqu\'un fait une tâche seul</string>
-    <string name="settings_notif_solo_subtitle">Notification quand l\'autre fait une tâche solo</string>
     <string name="settings_notif_collective_with_me_title">Quand un membre m\'inclut dans une tâche</string>
-    <string name="settings_notif_collective_with_me_subtitle">Fait avec moi, ou coché à mon nom</string>
     <string name="settings_notif_collective_without_me_title">Quand une tâche est faite à plusieurs sans moi</string>
-    <string name="settings_notif_collective_without_me_subtitle">Notification quand un collectif te laisse de côté</string>
 
     <!-- Popup affinité -->
     <string name="settings_affinity_title">Popup affinité</string>
@@ -1639,12 +1634,10 @@
     <string name="fair_share_target_history_share_format">%1$s&#160;: %2$s → %3$s</string>
 
     <!-- Rappels calculés sur le téléphone -->
-    <string name="notif_daily_channel_name">Résumé quotidien</string>
     <plurals name="notif_daily_overdue_text">
         <item quantity="one">%d tâche en retard pour toi aujourd\'hui</item>
         <item quantity="other">%d tâches en retard pour toi aujourd\'hui</item>
     </plurals>
-    <string name="notif_overdue_channel_name">Tâches passées en retard</string>
     <string name="notif_overdue_title">Passées en retard</string>
 
     <!-- Re-vote feedback for the requester -->
@@ -1728,8 +1721,6 @@
 
     <!-- Écran provisoire d'onboarding, notifications push, widget -->
     <string name="onboarding_stub_coming_soon">%1$s\n(bientôt disponible)</string>
-    <string name="notification_channel_name">Notifications</string>
-    <string name="notification_channel_description">Notifications Torchons &amp; Serviettes</string>
     <string name="widget_loading">Chargement…</string>
 
     <!-- « À faire aujourd'hui » (docs/plans/a-faire-aujourdhui.md) -->
@@ -1749,7 +1740,6 @@
     <string name="today_stack_count_format">%1$d sur %2$d</string>
     <string name="today_recycle">Tâches à faire aujourd\'hui réaffichées</string>
     <string name="settings_notif_today_title">Rappels « À faire aujourd\'hui »</string>
-    <string name="settings_notif_today_subtitle">À 12 h, 16 h et 20 h, s\'il te reste des tâches confiées</string>
     <string name="sync_op_delegation_add">À faire aujourd\'hui</string>
     <string name="sync_op_delegation_cancel">« À faire aujourd\'hui » annulé</string>
     <string name="completion_title_who_when">Qui l\'a fait, et quand&#160;?</string>
@@ -1985,4 +1975,45 @@
     <string name="sync_setting_fair_share_tolerance">tolérance du partage équitable</string>
     <string name="sync_setting_gamification">points et classement</string>
     <string name="sync_setting_hide_off_wifi">masquer les tâches maison hors WiFi</string>
+    <!-- Écran Notifications : sections, rythmes, canaux Android -->
+    <string name="settings_notif_row_subtitle">Rappels, activité du foyer, demandes</string>
+    <string name="notif_group_reminders">Rappels</string>
+    <string name="notif_group_activity">Activité du foyer</string>
+    <string name="notif_group_requests">Demandes</string>
+    <string name="notif_assigned_title">Une tâche m\'est confiée</string>
+    <string name="notif_revote_title">Demande de revote</string>
+    <string name="notif_revote_answered_title">Réponse à mon revote</string>
+    <string name="notif_rhythm_daily">Chaque jour à %1$d h</string>
+    <string name="notif_rhythm_overdue">Chaque jour à %1$d h, s\'il y en a</string>
+    <string name="notif_rhythm_today">À 12 h, 16 h et 20 h, s\'il en reste</string>
+    <string name="notif_rhythm_solo">À chaque tâche faite</string>
+    <string name="notif_rhythm_with_me">À chaque tâche faite avec moi</string>
+    <string name="notif_rhythm_without_me">À chaque tâche faite sans moi</string>
+    <string name="notif_rhythm_assigned">Dès qu\'on te la confie</string>
+    <string name="notif_rhythm_revote">Dès que quelqu\'un la demande</string>
+    <string name="notif_rhythm_revote_answered">Dès qu\'un membre a répondu</string>
+    <string name="notif_blocked_in_android">Bloquée dans Android</string>
+    <string name="notif_android_settings_title">Régler dans Android</string>
+    <string name="notif_android_settings_subtitle">Son, vibration, blocage par catégorie</string>
+    <string name="notif_channel_reminders_daily_name">Résumé quotidien</string>
+    <string name="notif_channel_reminders_daily_desc">Le nombre de tâches en retard pour toi, une fois par jour</string>
+    <string name="notif_channel_reminders_overdue_name">Tâches passées en retard</string>
+    <string name="notif_channel_reminders_overdue_desc">Les tâches qui viennent de passer en rouge</string>
+    <string name="notif_channel_reminders_today_name">Rappels « À faire aujourd\'hui »</string>
+    <string name="notif_channel_reminders_today_desc">À 12 h, 16 h et 20 h, s\'il reste des tâches confiées</string>
+    <string name="notif_channel_activity_solo_name">Tâche faite seul</string>
+    <string name="notif_channel_activity_solo_desc">Quelqu\'un a fait une tâche seul</string>
+    <string name="notif_channel_activity_with_me_name">Tâche faite avec moi</string>
+    <string name="notif_channel_activity_with_me_desc">Une tâche faite avec toi, ou cochée à ton nom</string>
+    <string name="notif_channel_activity_without_me_name">Tâche faite sans moi</string>
+    <string name="notif_channel_activity_without_me_desc">Une tâche faite à plusieurs sans toi</string>
+    <string name="notif_channel_requests_assigned_name">Tâche confiée</string>
+    <string name="notif_channel_requests_assigned_desc">Un membre te confie des tâches à faire aujourd\'hui</string>
+    <string name="notif_channel_requests_revote_name">Demande de revote</string>
+    <string name="notif_channel_requests_revote_desc">Un membre te demande de revoter</string>
+    <string name="notif_channel_requests_revote_answered_name">Réponse à mon revote</string>
+    <string name="notif_channel_requests_revote_answered_desc">Un membre a répondu à ta demande de revote</string>
+    <string name="sync_setting_notif_today_announcement">annonce d\'une tâche confiée</string>
+    <string name="sync_setting_notif_revote">demandes de revote</string>
+    <string name="sync_setting_notif_revote_answered">réponses à mes revotes</string>
 </resources>

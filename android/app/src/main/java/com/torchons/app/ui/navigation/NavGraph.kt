@@ -37,6 +37,7 @@ import com.torchons.app.ui.changelog.ChangelogScreen
 import com.torchons.app.ui.home.HomeScreen
 import com.torchons.app.ui.settings.ContextsScreen
 import com.torchons.app.ui.settings.FoyerSettingsScreen
+import com.torchons.app.ui.settings.NotificationsScreen
 import com.torchons.app.ui.settings.SettingsScreen
 import com.torchons.app.ui.stats.StatsScreen
 import com.torchons.app.ui.taskdetail.TaskDetailScreen
@@ -71,6 +72,8 @@ object Routes {
     // "Mes foyers" — route FOYERS supprimee).
     const val FOYER_SETTINGS = "foyer_settings"
     const val CHANGELOG = "changelog"
+    // Every notification switch, with the link to Android's own channel settings.
+    const val NOTIFICATIONS = "notifications"
 
     // v0.30 — onboarding sans compte
     const val WELCOME = "welcome"
@@ -241,6 +244,9 @@ fun NavGraph(
                     onNavigateToChangelog = {
                         navController.navigate(Routes.CHANGELOG)
                     },
+                    onNavigateToNotifications = {
+                        navController.navigate(Routes.NOTIFICATIONS)
+                    },
                     onNavigateToCreateFoyer = {
                         navController.navigate(Routes.createFoyerWizardAdd())
                     },
@@ -263,6 +269,10 @@ fun NavGraph(
         // Notes de version + Roadmap
         composable(Routes.CHANGELOG) {
             ChangelogScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsScreen(onBack = { navController.popBackStack() })
         }
 
         // Catalogue de templates (v0.9.0 Feature 4)
@@ -388,6 +398,7 @@ fun MainScreen(
     onNavigateToEditTask: (String) -> Unit,
     onNavigateToFoyerSettings: () -> Unit,
     onNavigateToChangelog: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
     onNavigateToCreateFoyer: () -> Unit,
     onNavigateToInviteSomeone: () -> Unit,
     onNavigateToAddDevice: () -> Unit,
@@ -502,6 +513,7 @@ fun MainScreen(
                         onLogout = onLogout,
                         onOpenChangelog = onNavigateToChangelog,
                         onOpenFoyerSettings = onNavigateToFoyerSettings,
+                        onOpenNotifications = onNavigateToNotifications,
                         onCreateFoyer = onNavigateToCreateFoyer,
                     )
                 }

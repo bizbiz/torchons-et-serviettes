@@ -74,7 +74,8 @@ peut annuler en retouchant le « ! ». Chez un autre membre, le « ! » allumé 
 
 - **Groupée** : 5 minutes après la dernière tâche confiée par un auteur à un destinataire,
   « A a mis 3 tâches à faire aujourd'hui : X, Y et Z ». Une tâche annulée dans ces 5 minutes
-  n'est pas annoncée. Elle ne se coupe pas individuellement.
+  n'est pas annoncée. Elle se coupe par son interrupteur depuis le 13/12
+  (`notif_today_announcement`) ; une annonce coupée est marquée faite, jamais rattrapée.
 - **Rappels** : à 12 h, 16 h et 20 h (Europe/Paris), s'il reste au moins une tâche confiée au
   destinataire et que sa dernière notification de ce type date de plus d'1 h. Un message qui
   liste les tâches restantes. Coupable dans les réglages perso.
@@ -86,7 +87,8 @@ peut annuler en retouchant le « ! ». Chez un autre membre, le « ! » allumé 
   fonctionnalité fait partie du noyau, elle sort du registre des modules (clé `today` de
   `modules.yaml`). Raison : on l'a voulue présente dès le départ pour ne pas compliquer l'app.
 - Perso : interrupteur des rappels de 12 h, 16 h et 20 h, gardé. La notification groupée au
-  moment où l'on te confie une tâche ne se coupe pas.
+  moment où l'on te confie une tâche ne se coupait pas (décidé le 18/11) ; levé le 13/12 : elle
+  a son propre interrupteur dans l'écran « Notifications », avec une catégorie Android.
 
 ## Choix techniques
 

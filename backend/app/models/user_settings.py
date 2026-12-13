@@ -67,8 +67,19 @@ class UserSettings(Base):
         DateTime(timezone=True), nullable=True
     )
     # « À faire aujourd'hui » reminders at 12:00, 16:00 and 20:00 Paris time (personal switch;
-    # the grouped notification itself cannot be muted alone, docs/plans/a-faire-aujourdhui.md).
+    # the grouped announcement has its own switch below).
     notif_today_reminders: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+    # Personal switches of the three pushes that had none (Notifications screen, 2026-12-13):
+    # the grouped announcement of a handed task, a re-vote request, the answer to my re-vote.
+    notif_today_announcement: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+    notif_revote: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+    notif_revote_answered: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )
     # Server-owned: when this member last got an « À faire aujourd'hui » notification (grouped

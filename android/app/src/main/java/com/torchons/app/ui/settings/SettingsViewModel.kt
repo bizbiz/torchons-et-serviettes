@@ -339,6 +339,18 @@ class SettingsViewModel @Inject constructor(
         _settings.value = _settings.value.copy(notifTodayReminders = v)
         updateSetting("notif_today_reminders", v)
     }
+    fun setNotifTodayAnnouncement(v: Boolean) {
+        _settings.value = _settings.value.copy(notifTodayAnnouncement = v)
+        updateSetting("notif_today_announcement", v)
+    }
+    fun setNotifRevote(v: Boolean) {
+        _settings.value = _settings.value.copy(notifRevote = v)
+        updateSetting("notif_revote", v)
+    }
+    fun setNotifRevoteAnswered(v: Boolean) {
+        _settings.value = _settings.value.copy(notifRevoteAnswered = v)
+        updateSetting("notif_revote_answered", v)
+    }
     fun setNotifHour(v: Int) {
         _settings.value = _settings.value.copy(notifHour = v)
         updateSetting("notif_hour", v)

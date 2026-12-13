@@ -1,8 +1,6 @@
 package com.torchons.app.worker
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -17,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.torchons.app.MainActivity
 import com.torchons.app.R
+import com.torchons.app.notifications.NotificationChannels
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
@@ -53,19 +52,15 @@ internal inline fun <reified W : ListenableWorker> scheduleDailyWorker(
     workManager.enqueueUniquePeriodicWork(workName, policy, request)
 }
 
-/** Creates the channel (idempotent) and posts one reminder, if the permission is granted. */
+/** Posts one reminder to [channelId] (created at startup), if the permission is granted. */
 internal fun postReminder(
     context: Context,
     channelId: String,
-    channelName: String,
     notificationId: Int,
     title: String,
     text: String,
 ) {
-    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    manager.createNotificationChannel(
-        NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_DEFAULT),
-    )
+    NotificationChannels.ensureChannels(context) // idempotent: a worker may run before any launch
     val intent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }

@@ -1,7 +1,5 @@
 package com.torchons.app.service
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -17,6 +15,7 @@ import com.torchons.app.MainActivity
 import com.torchons.app.R
 import com.torchons.app.core.proposition.PropositionStateHolder
 import com.torchons.app.core.revote.RevoteAnswerRegistry
+import com.torchons.app.notifications.NotificationChannels
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -37,7 +36,6 @@ interface TorchonsMessagingEntryPoint {
 class TorchonsMessagingService : FirebaseMessagingService() {
 
     companion object {
-        const val CHANNEL_ID = "torchons_push"
         private var notifId = 2000
     }
 
@@ -87,7 +85,12 @@ class TorchonsMessagingService : FirebaseMessagingService() {
         val title = message.notification?.title ?: message.data["title"] ?: getString(R.string.app_name)
         val body = message.notification?.body ?: message.data["body"] ?: return
 
-        createNotificationChannel()
+        // The channel the server named (push_channels.py), else one chosen from the data type.
+        NotificationChannels.ensureChannels(this)
+        val channelId = NotificationChannels.channelFor(
+            serverChannelId = message.notification?.channelId,
+            dataType = dataType,
+        )
 
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -97,7 +100,7 @@ class TorchonsMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(this, R.color.primary))
             .setContentTitle(title)
@@ -112,17 +115,5 @@ class TorchonsMessagingService : FirebaseMessagingService() {
         ) {
             NotificationManagerCompat.from(this).notify(notifId++, notification)
         }
-    }
-
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notification_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT
-        ).apply {
-            description = getString(R.string.notification_channel_description)
-        }
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(channel)
     }
 }

@@ -6,6 +6,7 @@ import com.torchons.app.core.network.DeviceRegistrar
 import com.torchons.app.core.sync.SyncTrigger
 import com.torchons.app.data.local.TokenManager
 import com.torchons.app.data.local.dao.ViewSnapshotDao
+import com.torchons.app.notifications.NotificationChannels
 import com.torchons.app.worker.DailyNotificationWorker
 import com.torchons.app.worker.OverdueNotificationWorker
 import dagger.hilt.android.HiltAndroidApp
@@ -33,6 +34,9 @@ class TorchonsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // The nine notification channels, in three groups; the legacy ones are deleted.
+        NotificationChannels.ensureChannels(this)
 
         // Declare l'identite de CETTE installation au serveur. Hors du thread
         // principal et sans bloquer : c'est ce qui alimente l'ecran Appareils

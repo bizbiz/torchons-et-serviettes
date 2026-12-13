@@ -21,6 +21,11 @@ model. Each section points to the detail.
   `tests/test_solo_task_privacy.py` sweeps every GET route.
 - **Completion notifications**: through REST (`send_completion_event`) and through `/sync`
   (`send_sync_completions`, one per member and per call). The app validates through `/sync`.
+- **Notification channels**: each push names its Android channel (`channel_id`, ids in
+  `services/push_channels.py`, recreated by the app at startup in
+  `notifications/NotificationChannels.kt`): 9 channels in 3 groups (reminders, household
+  activity, requests). An id that changes changes on both sides. Each type has its `notif_*`
+  switch in `user_settings`, set from the « Notifications » screen.
 - **"To do today"** (delegations): a member hands a task to other members who see it. Written
   through `/sync` (table `task_delegations`: `INSERT` `{"task_id", "recipient_ids"}`, `DELETE`
   to cancel, author only), read by `GET /delegations`; any completion dated on or after its

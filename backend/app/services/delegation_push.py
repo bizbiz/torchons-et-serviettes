@@ -4,7 +4,7 @@ Spec: docs/plans/a-faire-aujourdhui.md § Notifications.
 
 - Grouped: once an author has handed nothing more to a recipient for ANNOUNCE_QUIET_WINDOW,
   one notification « A a mis 3 tâches à faire aujourd'hui : X, Y et Z ». A delegation
-  cancelled or settled inside the window is never announced. It cannot be muted on its own.
+  cancelled or settled inside the window is never announced. It has its own switch, `notif_today_announcement`.
 - Reminders at 12:00, 16:00 and 20:00 Europe/Paris: to each recipient with at least one task
   still handed to them, whose last notification of this feature (grouped or reminder) is more
   than REMINDER_GAP old, and who left `notif_today_reminders` on.
@@ -30,6 +30,7 @@ from app.models.task_delegation import TaskDelegation, TaskDelegationRecipient
 from app.models.user import User
 from app.models.user_foyer import UserFoyer
 from app.services import push
+from app.services.push_channels import REMINDERS_TODAY, REQUESTS_ASSIGNED
 from app.services.delegations import is_active
 from app.utils.scoping import hidden_among
 from app.utils.user_settings import get_or_create_user_settings
@@ -100,13 +101,15 @@ async def _names(session: AsyncSession, ids: set) -> dict:
     return dict(rows.all())
 
 
-async def _send(session: AsyncSession, kind: str, allowed: list[tuple[UUID, str, str]]) -> None:
+async def _send(
+    session: AsyncSession, kind: str, allowed: list[tuple[UUID, str, str]], channel: str,
+) -> None:
     if not allowed:
         return
     if not firebase_admin._apps:
         logger.info("push_skipped", kind=kind, reason="firebase_not_initialized")
         return
-    await push._send_to_users(session, kind, allowed)
+    await push._send_to_users(session, kind, allowed, channel=channel)
 
 
 async def _due_announcements(session: AsyncSession, now: datetime) -> dict:
@@ -135,11 +138,14 @@ async def announce_due_delegations(session: AsyncSession, now: datetime | None =
         for rec, _, _ in items:
             rec.announced_at = now  # hidden: dropped, never announced later
         titles = await _visible_titles(session, recipient, [(d.task_id, t) for _, d, t in items])
-        if titles:
+        settings = await get_or_create_user_settings(session, recipient)
+        if titles and settings.notif_today_announcement:
             allowed.append((recipient, TITLE, announcement_body(names.get(author, "?"), titles)))
-            (await get_or_create_user_settings(session, recipient)).today_notified_at = now
+            settings.today_notified_at = now
+        elif titles:
+            logger.info("push_skipped", kind="today_announcement", reason="recipient_muted")
     await session.commit()
-    await _send(session, "today_announcement", allowed)
+    await _send(session, "today_announcement", allowed, REQUESTS_ASSIGNED)
     return len(due)
 
 
@@ -161,7 +167,7 @@ async def send_today_reminders(session: AsyncSession, now: datetime | None = Non
             allowed.append((recipient, TITLE, reminder_body(titles)))
             settings.today_notified_at = now
     await session.commit()
-    await _send(session, "today_reminder", allowed)
+    await _send(session, "today_reminder", allowed, REMINDERS_TODAY)
     return len(allowed)
 
 

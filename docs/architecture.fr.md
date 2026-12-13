@@ -22,6 +22,11 @@ de déploiement client/serveur et le modèle d'appareils. Chaque section renvoie
   `tests/test_solo_task_privacy.py` balaie toutes les routes GET.
 - **Notifications de validation** : par REST (`send_completion_event`) et par `/sync`
   (`send_sync_completions`, une par membre et par appel). L'application valide par `/sync`.
+- **Canaux de notification** : chaque push nomme son canal Android (`channel_id`, ids dans
+  `services/push_channels.py`, recréés par l'app au démarrage dans
+  `notifications/NotificationChannels.kt`) : 9 canaux en 3 groupes (rappels, activité du
+  foyer, demandes). Un id qui change se change des deux côtés. Chaque type a son interrupteur
+  `notif_*` dans `user_settings`, réglé depuis l'écran « Notifications ».
 - **À faire aujourd'hui** (délégations) : un membre confie une tâche à d'autres membres qui la
   voient. Écriture par `/sync` (table `task_delegations` : `INSERT`
   `{"task_id", "recipient_ids"}`, `DELETE` pour annuler, par l'auteur seul), lecture par

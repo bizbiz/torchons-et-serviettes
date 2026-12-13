@@ -135,7 +135,9 @@ async def reset_state() -> None:
         await session.execute(
             update(UserSettings)
             .where(UserSettings.user_id.in_([uuid.UUID(u) for u in NAMES]))
-            .values(today_notified_at=None, notif_today_reminders=True)
+            .values(
+                today_notified_at=None, notif_today_reminders=True, notif_today_announcement=True,
+            )
         )
         await session.commit()
 

@@ -19,6 +19,7 @@ from app.models.task import Task
 from app.models.user_foyer import UserFoyer
 from app.utils.scoping import hidden_among
 from app.models.user_settings import UserSettings
+from app.services.push_channels import ACTIVITY_SOLO, ACTIVITY_WITH_ME, CHANNEL_FOR_BUCKET
 from app.utils.text import join_with_amp
 
 logger = structlog.get_logger()
@@ -63,6 +64,13 @@ def _send_multicast(kind: str, message: messaging.MulticastMessage) -> tuple[lis
         if isinstance(r.exception, messaging.UnregisteredError)
     ]
     return dead, resp.success_count
+
+
+def _android_config(channel_id: str | None) -> messaging.AndroidConfig | None:
+    """Name the app's notification channel (push_channels.py); None keeps the platform default."""
+    if not channel_id:
+        return None
+    return messaging.AndroidConfig(notification=messaging.AndroidNotification(channel_id=channel_id))
 
 
 async def _send_and_prune(kind: str, message: messaging.MulticastMessage) -> int:
@@ -220,7 +228,7 @@ async def send_completion_event(
     names: dict[UUID, str] = {row[0]: row[1] for row in names_result.all()}
 
     # 4. Construction des messages personnalises + filtrage par flag.
-    allowed: list[tuple[UUID, str, str]] = []  # (user_id, title, body)
+    allowed: list[tuple[UUID, str, str, str]] = []  # (user_id, title, body, channel)
     for r in candidates:
         title, body, bucket = build_completion_notification(
             r, completer_id, participant_ids, names, task.title
@@ -229,7 +237,7 @@ async def send_completion_event(
         flag_name = _BUCKET_FLAG[bucket]
         if not (s is not None and getattr(s, flag_name, False)):
             continue
-        allowed.append((r, title, body))
+        allowed.append((r, title, body, CHANNEL_FOR_BUCKET[bucket]))
 
     if not allowed:
         logger.info("push_skipped", kind="completion", reason="recipients_muted",
@@ -239,11 +247,12 @@ async def send_completion_event(
 
 
 async def _send_to_users(
-    session: AsyncSession, kind: str, allowed: list[tuple[UUID, str, str]],
-    data: dict[str, str] | None = None,
+    session: AsyncSession, kind: str, allowed: list[tuple],
+    data: dict[str, str] | None = None, channel: str | None = None,
 ) -> int:
-    """Send each (user_id, title, body) to every token of its user, with the optional `data`
-    payload on every message. Returns the number of messages FCM accepted."""
+    """Send each (user_id, title, body[, channel]) to every token of its user, with the optional
+    `data` payload on every message. The Android channel is the item's own, else `channel`.
+    Returns the number of messages FCM accepted."""
     # 5. Tokens FCM des destinataires retenus.
     tokens_result = await session.execute(
         select(NotificationToken.user_id, NotificationToken.kind, NotificationToken.fcm_token)
@@ -256,19 +265,20 @@ async def _send_to_users(
     # 6. Coalescer par (titre, body) — le bucket without_me partage souvent
     # le meme body, donc 1 multicast suffit. Le bucket with_me personnalise
     # via "toi" donc chaque destinataire a son propre bucket.
-    grouped: dict[tuple[str, str], list[tuple[str, str]]] = {}
-    for uid, title, body in allowed:
+    grouped: dict[tuple[str, str, str | None], list[tuple[str, str]]] = {}
+    for uid, title, body, *own in allowed:
         for tok in tokens_by_user.get(uid, []):
-            grouped.setdefault((title, body), []).append(tok)
+            grouped.setdefault((title, body, own[0] if own else channel), []).append(tok)
 
     if not grouped:
         logger.info("push_skipped", kind=kind, reason="no_token", recipients=len(allowed))
         return 0
 
     accepted = 0
-    for (title, body), targets in grouped.items():
+    for (title, body, chan), targets in grouped.items():
         message = _multicast(
             targets, notification=messaging.Notification(title=title, body=body), data=data,
+            android=_android_config(chan),
         )
         accepted += await _send_and_prune(kind, message)
     return accepted
@@ -414,7 +424,7 @@ async def _send_sync_completions(
         hidden = await hidden_among(session, recipient, {tid for tid, _ in tasks.values()})
         return [label for tid, label in tasks.values() if str(tid) not in hidden]
 
-    allowed: list[tuple[UUID, str, str]] = []
+    allowed: list[tuple[UUID, str, str, str]] = []
     for completer, tasks in done.items():
         for recipient in member_ids:
             s = settings.get(recipient)
@@ -425,15 +435,16 @@ async def _send_sync_completions(
                 # Ticked in my name: « R a noté que tu as fait … ».
                 if not s.notif_collective_with_me:
                     continue
-                author, noted = names.get(recorder_id, "?"), True
+                author, noted, channel = names.get(recorder_id, "?"), True, ACTIVITY_WITH_ME
             else:
                 if not s.notif_solo:
                     continue
-                author, noted = names.get(completer, "?"), False
+                author, noted, channel = names.get(completer, "?"), False, ACTIVITY_SOLO
             titles = await visible_labels(recipient, tasks)
             if titles:
                 title = "Tâche complétée !" if len(titles) == 1 else "Tâches complétées !"
-                allowed.append((recipient, title, build_sync_completions_body(author, titles, noted)))
+                body = build_sync_completions_body(author, titles, noted)
+                allowed.append((recipient, title, body, channel))
 
     if not allowed:
         logger.info("push_skipped", kind="sync_completion", reason="no_recipient", groups=len(done))

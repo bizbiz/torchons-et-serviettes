@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.torchons.app.R
+import com.torchons.app.notifications.NotificationChannels
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 
@@ -20,7 +21,6 @@ class OverdueNotificationWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
-        const val CHANNEL_ID = "torchons_overdue"
         const val NOTIFICATION_ID = 1002
         const val WORK_NAME = "overdue_notification"
 
@@ -52,8 +52,7 @@ class OverdueNotificationWorker(
 
         postReminder(
             context = applicationContext,
-            channelId = CHANNEL_ID,
-            channelName = applicationContext.getString(R.string.notif_overdue_channel_name),
+            channelId = NotificationChannels.REMINDERS_OVERDUE,
             notificationId = NOTIFICATION_ID,
             title = applicationContext.getString(R.string.notif_overdue_title),
             text = overdueBody(titles),

@@ -28,6 +28,10 @@ data class UserSettingsState(
     val hideHomeTasksOffWifi: Boolean = true,
     // « À faire aujourd'hui » reminders at 12/16/20 h (personal, on by default).
     val notifTodayReminders: Boolean = true,
+    // The three pushes that had no switch: a task handed to me, a re-vote request, an answer to mine.
+    val notifTodayAnnouncement: Boolean = true,
+    val notifRevote: Boolean = true,
+    val notifRevoteAnswered: Boolean = true,
     val isLoaded: Boolean = false
 )
 
@@ -53,5 +57,8 @@ fun userSettingsFromServer(data: Map<String, Any?>) = UserSettingsState(
     gamificationEnabled = data["gamification_enabled"] as? Boolean ?: true,
     hideHomeTasksOffWifi = data["hide_home_tasks_off_wifi"] as? Boolean ?: true,
     notifTodayReminders = data["notif_today_reminders"] as? Boolean ?: true,
+    notifTodayAnnouncement = data["notif_today_announcement"] as? Boolean ?: true,
+    notifRevote = data["notif_revote"] as? Boolean ?: true,
+    notifRevoteAnswered = data["notif_revote_answered"] as? Boolean ?: true,
     isLoaded = true,
 )

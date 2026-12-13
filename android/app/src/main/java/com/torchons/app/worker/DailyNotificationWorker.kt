@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.torchons.app.R
+import com.torchons.app.notifications.NotificationChannels
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 
@@ -20,7 +21,6 @@ class DailyNotificationWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
-        const val CHANNEL_ID = "torchons_daily"
         const val NOTIFICATION_ID = 1001
         const val WORK_NAME = "daily_notification"
 
@@ -58,8 +58,7 @@ class DailyNotificationWorker(
 
         postReminder(
             context = applicationContext,
-            channelId = CHANNEL_ID,
-            channelName = applicationContext.getString(R.string.notif_daily_channel_name),
+            channelId = NotificationChannels.REMINDERS_DAILY,
             notificationId = NOTIFICATION_ID,
             title = applicationContext.getString(R.string.app_name),
             text = applicationContext.resources.getQuantityString(R.plurals.notif_daily_overdue_text, count, count),

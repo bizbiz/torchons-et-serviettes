@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.task import Task
 from app.models.user import User
+from app.models.user_settings import UserSettings
 from app.services.push import _send_to_users
+from app.services.push_channels import REQUESTS_REVOTE, REQUESTS_REVOTE_ANSWERED
 from app.utils.scoping import hidden_among
 
 logger = structlog.get_logger()
@@ -25,7 +27,7 @@ logger = structlog.get_logger()
 # when the app next fetched its prompt queue. It now notifies the target AT ONCE, one
 # notification per request: Quentin, 2026-11-11, « une demande de revote doit être
 # immédiate ». A v0.44.1 build grouped them behind SYNC_QUIET_WINDOW; that wait was refused.
-# No settings toggle: it is a direct request from a member.
+# Personal switch `notif_revote` (2026-12-13); off, the request still waits in the prompt queue.
 
 _REVOTE_KIND_TEXT = {"frequency": "la fréquence", "effort": "la pénibilité"}
 
@@ -53,6 +55,14 @@ async def _context_names(session: AsyncSession, task_id: UUID) -> list[str]:
     return [n for (n,) in rows.all()]
 
 
+async def _switch_on(session: AsyncSession, user_id: UUID, column: str) -> bool:
+    """The member's personal switch; no settings row yet means the default, on."""
+    value = (
+        await session.execute(select(getattr(UserSettings, column)).where(UserSettings.user_id == user_id))
+    ).scalar()
+    return value is not False
+
+
 async def send_revote_request(
     session: AsyncSession, requester_id: UUID, target_id: UUID, task_id: UUID, title: str, kind: str,
 ) -> bool:
@@ -64,6 +74,9 @@ async def send_revote_request(
         if not firebase_admin._apps:
             logger.info("push_skipped", kind="revote", reason="firebase_not_initialized")
             return False
+        if not await _switch_on(session, target_id, "notif_revote"):
+            logger.info("push_skipped", kind="revote", reason="recipient_muted")
+            return False
         if str(task_id) in await hidden_among(session, target_id, {UUID(str(task_id))}):
             logger.info("push_skipped", kind="revote", reason="no_visible_task")
             return False
@@ -71,7 +84,9 @@ async def send_revote_request(
             await session.execute(select(User.display_name).where(User.id == requester_id))
         ).scalar() or "?"
         body = build_revote_body(name, kind, title, await _context_names(session, UUID(str(task_id))))
-        accepted = await _send_to_users(session, "revote", [(target_id, "Demande de revote", body)])
+        accepted = await _send_to_users(
+            session, "revote", [(target_id, "Demande de revote", body)], channel=REQUESTS_REVOTE,
+        )
         return accepted > 0
     except Exception as e:
         logger.warning("push_failed", kind="revote", error=type(e).__name__)
@@ -165,6 +180,9 @@ async def send_revote_answer(
         if not firebase_admin._apps:
             logger.info("push_skipped", kind="revote_answer", reason="firebase_not_initialized")
             return
+        if not await _switch_on(session, requester_id, "notif_revote_answered"):
+            logger.info("push_skipped", kind="revote_answer", reason="recipient_muted")
+            return
         if str(task_id) in await hidden_among(session, requester_id, {task_id}):
             logger.info("push_skipped", kind="revote_answer", reason="no_visible_task")
             return
@@ -187,6 +205,7 @@ async def send_revote_answer(
         }
         await _send_to_users(
             session, "revote_answer", [(requester_id, "Revote : réponse reçue", body)], data=data,
+            channel=REQUESTS_REVOTE_ANSWERED,
         )
     except Exception as e:
         logger.warning("push_failed", kind="revote_answer", error=type(e).__name__)

@@ -237,6 +237,27 @@ async def test_ticked_in_my_name_reaches_the_completer_only_when_flag_is_on(clie
     assert sent == [([C_TOKEN], "Tâche complétée !", "push-d a noté que tu as fait : Salle de bain")]
 
 
+@pytest.mark.asyncio
+async def test_channel_follows_the_branch_that_let_the_recipient_through(client, sent, monkeypatch):
+    """Done by D for C's eyes: activity_solo; ticked in C's name: activity_with_me."""
+    from firebase_admin import messaging
+
+    channels = []
+    real_multicast = messaging.send_each_for_multicast
+
+    def spy(message):
+        channels.append(message.android.notification.channel_id)
+        return real_multicast(message)
+
+    monkeypatch.setattr(messaging, "send_each_for_multicast", spy)
+    await _set_c_flags(solo=True, with_me=True)
+    await _sync(client, [_completion(await _new_task(client, "Rideaux", [C_ID, D_ID]))])
+    await _flush_after_window()
+    await _sync(client, [_completion(await _new_task(client, "Tapis", [C_ID, D_ID]), by=C_ID)])
+    await _flush_after_window()
+    assert channels == ["activity_solo", "activity_with_me"]
+
+
 # --- Anti-duplicate (services/completion_guard.py) -------------------------------------------
 # Same task, same member, inside min_completion_gap_seconds: acknowledged, not written. Seen on
 # 2026-11-11: three widget ✓ in 6 s gave three completions.

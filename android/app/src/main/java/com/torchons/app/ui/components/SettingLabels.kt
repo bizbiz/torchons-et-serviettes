@@ -19,6 +19,9 @@ internal fun settingLabelRes(key: String?): Int? = when (key) {
     "notif_collective_with_me" -> R.string.sync_setting_notif_collective_with_me
     "notif_collective_without_me" -> R.string.sync_setting_notif_collective_without_me
     "notif_today_reminders" -> R.string.sync_setting_notif_today_reminders
+    "notif_today_announcement" -> R.string.sync_setting_notif_today_announcement
+    "notif_revote" -> R.string.sync_setting_notif_revote
+    "notif_revote_answered" -> R.string.sync_setting_notif_revote_answered
     "affinity_popup_enabled" -> R.string.sync_setting_affinity_popup
     "affinity_expiry_months" -> R.string.sync_setting_affinity_expiry
     "fair_share_tolerance_percent" -> R.string.sync_setting_fair_share_tolerance

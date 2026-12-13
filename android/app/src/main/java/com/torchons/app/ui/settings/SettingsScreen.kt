@@ -1,11 +1,5 @@
 package com.torchons.app.ui.settings
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Schedule
@@ -86,60 +79,16 @@ fun SettingsScreen(
     onLogout: () -> Unit,
     onOpenChangelog: () -> Unit = {},
     onOpenFoyerSettings: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     /** P4a.2 — ouvre le wizard "Créer un foyer" (variante add-foyer). */
     onCreateFoyer: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
 
-    // POST_NOTIFICATIONS (Android 13+) est demandee ICI et nulle part ailleurs :
-    // au moment ou l'utilisateur active une notification, donc quand il sait
-    // deja de quoi il s'agit. Elle etait auparavant demandee dans
-    // MainActivity.onCreate a chaque cold start, ce qui plaquait une popup
-    // systeme par-dessus l'ecran de bienvenue d'une installation neuve.
-    //
-    // Le toggle metier reste independant de la permission OS : on enregistre
-    // le choix quoi qu'il arrive. Un refus systeme n'efface pas la preference,
-    // il empeche seulement l'affichage — et l'utilisateur peut la reaccorder
-    // depuis les reglages Android sans avoir a re-basculer quoi que ce soit.
-    val notifPermissionContext = LocalContext.current
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { /* refus : la preference est conservee, rien ne s'affichera. */ }
-
-    fun ensureNotificationPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val granted = ContextCompat.checkSelfPermission(
-            notifPermissionContext, Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    /** Enregistre le choix, et ne demande la permission qu'a l'activation. */
-    fun onNotifToggle(enabled: Boolean, persist: (Boolean) -> Unit) {
-        if (enabled) ensureNotificationPermission()
-        persist(enabled)
-    }
-
     val displayName by viewModel.displayName.collectAsState()
     val s by viewModel.settings.collectAsState()
     val modules by viewModel.modules.collectAsState()
-    // Vrai si le module est actif. Tant que GET /api/modules n'a pas repondu la
-    // liste est vide et on repond `true` : l'ecran reste alors exactement ce
-    // qu'il etait avant P2, au lieu de faire disparaitre des reglages le temps
-    // d'un aller-retour reseau.
-    fun moduleEnabled(key: String): Boolean =
-        modules.firstOrNull { it.key == key }?.enabled ?: true
-
-    val notifDaily = s.notifDaily
-    val notifUrgent = s.notifUrgent
-    val notifSolo = s.notifSolo
-    val notifCollectiveWithMe = s.notifCollectiveWithMe
-    val notifCollectiveWithoutMe = s.notifCollectiveWithoutMe
-    val foyerMemberCount = s.foyerMemberCount
-    val notifHour = s.notifHour
     val affinityPopup = s.affinityPopup
     val backendConnected by viewModel.backendConnected.collectAsState()
 
@@ -331,99 +280,8 @@ fun SettingsScreen(
             }
         }
 
-        // Sous-options du module `reminders` : visibles seulement si le module
-        // est actif. Les 6 notifications sont les sous-options de Rappels.
-        // L'interrupteur du module vit dans le bloc Fonctionnalites ci-dessus ;
-        // ici on ne montre que ce qu'il contient. Un reglage, un seul ecrivain.
-        if (moduleEnabled("reminders")) {
-        // Notifications
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.settings_notif_section_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Resume quotidien
-                SettingSwitch(
-                    title = stringResource(R.string.settings_notif_daily_title),
-                    subtitle = stringResource(R.string.settings_notif_daily_subtitle),
-                    checked = notifDaily,
-                    onCheckedChange = { enabled -> onNotifToggle(enabled, viewModel::setNotifDaily) }
-                )
-
-                // Heure du resume
-                if (notifDaily) {
-                    NotifHourPicker(hour = notifHour, onCommit = viewModel::setNotifHour)
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                // Taches urgentes
-                SettingSwitch(
-                    title = stringResource(R.string.settings_notif_urgent_title),
-                    subtitle = stringResource(R.string.settings_notif_urgent_subtitle),
-                    checked = notifUrgent,
-                    onCheckedChange = { enabled -> onNotifToggle(enabled, viewModel::setNotifUrgent) }
-                )
-
-                if (notifUrgent) {
-                    NotifHourPicker(hour = s.notifOverdueHour, onCommit = viewModel::setNotifOverdueHour)
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                // Trois flags orthogonaux pour les completions (v0.22) : on
-                // ne gere plus un seul "notif_completed", l'utilisateur choisit
-                // par categorie.
-                SettingSwitch(
-                    title = stringResource(R.string.settings_notif_solo_title),
-                    subtitle = stringResource(R.string.settings_notif_solo_subtitle),
-                    checked = notifSolo,
-                    onCheckedChange = { enabled -> onNotifToggle(enabled, viewModel::setNotifSolo) }
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                SettingSwitch(
-                    title = stringResource(R.string.settings_notif_collective_with_me_title),
-                    subtitle = stringResource(R.string.settings_notif_collective_with_me_subtitle),
-                    checked = notifCollectiveWithMe,
-                    onCheckedChange = { enabled -> onNotifToggle(enabled, viewModel::setNotifCollectiveWithMe) }
-                )
-
-                if (foyerMemberCount > 2) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                    SettingSwitch(
-                        title = stringResource(R.string.settings_notif_collective_without_me_title),
-                        subtitle = stringResource(R.string.settings_notif_collective_without_me_subtitle),
-                        checked = notifCollectiveWithoutMe,
-                        onCheckedChange = { enabled -> onNotifToggle(enabled, viewModel::setNotifCollectiveWithoutMe) }
-                    )
-                }
-            }
-        }
-        }
-
-        // Personal choice on the household's `today` module: the 12/16/20 h reminders.
-        TodayRemindersCard(s.notifTodayReminders, viewModel::setNotifTodayReminders)
+        // All the notification switches live on their own screen.
+        NotificationsRow(onOpenNotifications)
 
         // Personal choice on the core rating questions: the affinity popup (no module).
         AffinityPopupCard(

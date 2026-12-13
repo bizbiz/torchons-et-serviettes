@@ -64,6 +64,7 @@ class SettingLabelsTest {
         val keys = listOf(
             "notif_daily", "notif_hour", "notif_urgent", "notif_overdue_hour", "notif_solo",
             "notif_collective_with_me", "notif_collective_without_me", "notif_today_reminders",
+            "notif_today_announcement", "notif_revote", "notif_revote_answered",
             "affinity_popup_enabled", "affinity_expiry_months", "fair_share_tolerance_percent",
             "gamification_enabled", "hide_home_tasks_off_wifi",
         )
