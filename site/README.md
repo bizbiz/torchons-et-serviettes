@@ -18,6 +18,7 @@ politique de confidentialité : pas de Google Fonts, de CDN ni d'analytics).
 | `roadmap.html` | `/roadmap` | **généré**, ne pas éditer |
 | `404.html` | page d'erreur (`not_found_handling = "404-page"`) | à la main |
 | `styles.css` | feuille de style unique partagée | à la main |
+| `img/fr/`, `img/en/` | captures de l'accueil | copiées de `local-ops/play-assets/fiche-2026-11-21/` (foyer de démo, membres fictifs) |
 | `en/*.html` | `/en/...`, mêmes pages en anglais | idem, page par page |
 
 Les pages générées et le bloc `CARDS:START` / `CARDS:END` de `index.html` viennent de

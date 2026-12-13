@@ -129,6 +129,34 @@ small, .meta { color: var(--muted); font-size: .9rem; }
 }
 .hero h1 { font-size: 2.15rem; }
 
+/* Accueil : texte + capture de l'app côte à côte, empilés sur téléphone. Les captures viennent
+   du foyer de démo (membres fictifs), jamais d'un vrai téléphone. */
+.split, .story {
+  display: grid;
+  grid-template-columns: 1fr 11rem;
+  gap: 1.75rem;
+  align-items: center;
+}
+.story { margin: 2.5rem 0; }
+.story h2 { margin-top: 0; }
+.story ul { padding-left: 1.1rem; margin: .5rem 0 0; }
+.story li { margin-bottom: .45rem; line-height: 1.5; }
+.shot { margin: 0; }
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.reassure { padding-left: 1.1rem; }
+.reassure li { margin-bottom: .35rem; }
+@media (max-width: 560px) {
+  .split, .story { grid-template-columns: 1fr; }
+  .shot { max-width: 13rem; margin: 0 auto; }
+}
+
 .btn {
   display: inline-block;
   background: var(--accent);

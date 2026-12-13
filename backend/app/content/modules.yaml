@@ -738,28 +738,6 @@ site_cards:
         is lost if you turn it on later — the points counted quietly show up all
         at once.
 
-  - key: grows_with_you
-    modules: []
-    icon: '<path d="M12 21V9"/><path d="M12 12C12 8 9 5 5 5c0 4 3 7 7 7z"/><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6z"/><path d="M5 21h14"/>'
-    title:
-      fr: "L'app grandit avec vous"
-      en: "The app grows with you"
-    blurb:
-      fr: "À l'installation : des tâches et des couleurs. Le reste arrive quand ça vous sert."
-      en: "On install: tasks and colours. The rest turns up when it becomes useful."
-    detail:
-      fr: >-
-        Tout ce qui est décrit ici n'apparaît pas le premier jour. L'app le
-        propose quand un événement le justifie — quelqu'un rejoint le foyer,
-        vous rentrez de quinze jours d'absence, une tâche dérape toujours. Une
-        proposition par semaine au maximum, et jamais deux fois si vous avez dit
-        non.
-      en: >-
-        None of what is described here shows up on day one. The app offers it
-        when something makes it relevant — someone joins the household, you come
-        back from a fortnight away, one task keeps drifting. One proposal a week
-        at most, and never twice if you said no.
-
   - key: offline
     modules: []
     icon: '<path d="M3 3l18 18"/><path d="M6.7 6.7A6 6 0 0 0 6 18h11"/><path d="M16 7a5 5 0 0 1 3 8"/>'
