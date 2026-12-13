@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -100,7 +100,13 @@ internal fun TaskRatingsSection(
     Spacer(modifier = Modifier.height(12.dp))
 }
 
-/** One member's line: name, effort estimate, affinity. */
+/**
+ * One member's line: name, effort estimate, affinity.
+ *
+ * The columns have a MINIMUM width, not a fixed one: they stay aligned at the normal font size
+ * and widen at a large one. With fixed widths, a 2.0 font scale broke words in the middle
+ * (« Teste / ur », « 15m / in »). The name takes what is left and wraps between words.
+ */
 @Composable
 private fun RatingRow(name: String, effortTimeMin: Int?, affinity: Int?) {
     Row(
@@ -111,19 +117,21 @@ private fun RatingRow(name: String, effortTimeMin: Int?, affinity: Int?) {
             text = name,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(80.dp)
+            modifier = Modifier.weight(1f, fill = false).widthIn(min = 80.dp).padding(end = 8.dp)
         )
+        val effortModifier = Modifier.widthIn(min = 50.dp).padding(end = 8.dp)
         if (effortTimeMin != null) {
             Text(
                 text = formatMinutes(effortTimeMin),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.width(50.dp)
+                maxLines = 1,
+                modifier = effortModifier
             )
         } else {
             Text(
                 stringResource(R.string.task_detail_no_value_dash),
-                modifier = Modifier.width(50.dp),
+                modifier = effortModifier,
                 style = MaterialTheme.typography.bodySmall,
             )
         }

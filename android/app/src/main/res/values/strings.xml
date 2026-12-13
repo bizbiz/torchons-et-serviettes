@@ -316,8 +316,8 @@
     <!-- Wizard : contextes (remplacent les pieces) -->
     <string name="wizard_contexts_title">Ton chez-toi, c\'est quoi&#160;?</string>
     <string name="wizard_contexts_help">Pièces, extérieurs, animaux&#160;: coche ce qui existe chez toi. C\'est ce qui décide des tâches proposées juste après.</string>
-    <string name="wizard_contexts_add_hint">Il manque quelque chose&#160;? Ajoute-le&#160;:</string>
-    <string name="wizard_contexts_custom_label">Autre (pièce, animal, extérieur…)</string>
+    <string name="wizard_contexts_add_hint">Il manque quelque chose (pièce, animal, extérieur…)&#160;? Ajoute-le&#160;:</string>
+    <string name="wizard_contexts_custom_label">Autre</string>
     <string name="wizard_tasks_page_format">Étape %1$d sur %2$d</string>
     <string name="wizard_tasks_section_format">%1$s (%2$d)</string>
     <string name="wizard_tasks_next_page">Continuer</string>
@@ -899,7 +899,7 @@
     <string name="task_edit_recurrence_calendar">À date fixe</string>
     <string name="task_edit_calendar_months_label">À quels mois ?</string>
     <string name="task_edit_calendar_day_label">Jour du mois (1 à 28)</string>
-    <string name="task_edit_calendar_grace_label">Tolérance après l\'échéance (jours)</string>
+    <string name="task_edit_calendar_grace_title">Tolérance après l\'échéance</string>
     <string name="task_edit_calendar_grace_help">La tâche est signalée dès l\'échéance, mais n\'est comptée en retard qu\'après ce délai.</string>
 
     <!-- Type de recurrence anniversaire (anniversary) : ancre sur la 1re execution -->

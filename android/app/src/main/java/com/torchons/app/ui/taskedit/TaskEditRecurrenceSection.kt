@@ -163,11 +163,18 @@ internal fun TaskEditRecurrenceSection(
             keyboardActions = submitKeyboardActions(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        // Title above the field, label reduced to the unit: the full sentence as a label went
+        // over two lines at a large font scale, its second line inside the field.
+        Text(
+            text = stringResource(R.string.task_edit_calendar_grace_title),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
             value = uiState.recurrenceGraceDays.toString(),
             onValueChange = { it.toIntOrNull()?.let(viewModel::updateRecurrenceGraceDays) },
-            label = { Text(stringResource(R.string.task_edit_calendar_grace_label)) },
+            label = { Text(stringResource(R.string.duration_unit_days_label)) },
             supportingText = {
                 Text(stringResource(R.string.task_edit_calendar_grace_help))
             },

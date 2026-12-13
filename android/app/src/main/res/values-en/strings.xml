@@ -309,8 +309,8 @@
     <!-- Wizard: contexts (replacing rooms) -->
     <string name="wizard_contexts_title">What does your place look like?</string>
     <string name="wizard_contexts_help">Rooms, outdoor spaces, pets: tick whatever you have. This is what decides which chores come up next.</string>
-    <string name="wizard_contexts_add_hint">Something missing? Add it:</string>
-    <string name="wizard_contexts_custom_label">Other (room, pet, outdoors…)</string>
+    <string name="wizard_contexts_add_hint">Something missing (room, pet, outdoors…)? Add it:</string>
+    <string name="wizard_contexts_custom_label">Other</string>
     <string name="wizard_tasks_page_format">Step %1$d of %2$d</string>
     <string name="wizard_tasks_section_format">%1$s (%2$d)</string>
     <string name="wizard_tasks_next_page">Continue</string>
@@ -890,7 +890,7 @@
     <string name="task_edit_recurrence_calendar">On a fixed date</string>
     <string name="task_edit_calendar_months_label">In which months?</string>
     <string name="task_edit_calendar_day_label">Day of the month (1 to 28)</string>
-    <string name="task_edit_calendar_grace_label">Grace after the due date (days)</string>
+    <string name="task_edit_calendar_grace_title">Grace after the due date</string>
     <string name="task_edit_calendar_grace_help">The task is flagged from its due date, but only counts as late after this delay.</string>
 
     <!-- Anniversary recurrence type: anchored on the first completion -->
