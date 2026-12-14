@@ -1,5 +1,28 @@
 # Release notes
 
+## v0.50.0 — 2026-12-14
+
+### Points
+- Task points are right even offline, late bonus and early penalty included.
+- An ⓘ next to the delay explains the points: the task's points from its effort, bonus or
+  penalty, what you earn, and each share when done together.
+- New "Effort & affinity" page: everyone's votes on one page, and the task's points updating as
+  you move your effort.
+- "Depends on the month" frequency: the due date follows the month of the last time, the same on
+  screen and for points.
+
+### Task page
+- Simpler: the same "Done" and "Together" buttons as Home, all contexts shown, "Hand over to…".
+
+### Notifications
+- New "Notifications" screen in Settings, in three groups; each kind of notification has its own
+  Android category.
+- Hand-over announcements and revote requests can be turned off.
+
+### Readability
+- With large text, titles, buttons and labels no longer break mid-word.
+- "?" help no longer describes a missing button or tab.
+
 ## v0.49.0 — 2026-12-12
 
 ### Absences
