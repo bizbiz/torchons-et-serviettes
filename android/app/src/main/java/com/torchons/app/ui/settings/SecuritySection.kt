@@ -379,10 +379,12 @@ fun SupportDevCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Stacked, full width: side by side, "M'offrir un café" wrapped to two lines and the
+            // buttons had unequal heights, worse at large font (14/12/2026 visual pass).
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { sendSupportEmail(context) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Default.Email, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -391,7 +393,7 @@ fun SupportDevCard() {
                 if (DONATE_URL.isNotBlank()) {
                     OutlinedButton(
                         onClick = { openUrl(context, DONATE_URL) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Default.Coffee, contentDescription = null)
                         Spacer(Modifier.width(6.dp))

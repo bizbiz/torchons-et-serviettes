@@ -156,7 +156,9 @@ private fun Highlight(content: @Composable () -> Unit) {
 @Composable
 private fun Pointed(content: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        content()
+        // The content yields width to the arrow: a long household name filled the row and
+        // squeezed the arrow to a few pixels at large font (14/12/2026 visual pass).
+        Box(Modifier.weight(1f, fill = false)) { content() }
         Spacer(Modifier.width(6.dp))
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack,

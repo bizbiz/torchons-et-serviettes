@@ -1651,7 +1651,7 @@
     <string name="common_error_complete">Error while completing the task</string>
     <string name="common_error_delete">Error while deleting</string>
     <string name="common_error_vote">Error while voting</string>
-    <string name="home_all_rated">All tasks have already been rated!</string>
+    <string name="home_all_rated">Nothing to rate: a task can be rated after 2 completions.</string>
     <string name="home_recycle_urgent">No more urgent suggestions — showing skipped tasks again</string>
     <string name="home_recycle_affinity">No more affinity suggestions — showing skipped tasks again</string>
     <string name="home_recycle_uncertain">No more suggestions without a cadence — showing skipped tasks again</string>
@@ -1764,7 +1764,7 @@
     <string name="help_home_2_title">The three labels</string>
     <string name="help_home_2_text">\"Most urgent\" is the most overdue shared task. \"You like it\" is a task you said you enjoy. \"As needed\" is a task with no fixed frequency, to do when the need arises.</string>
     <string name="help_home_3_title">Completing</string>
-    <string name="help_home_3_text">The green tick means \"done by me, now\". The calendar is for when it was done on another day, by someone else, or by several people. The cross skips it: it will come back later.</string>
+    <string name="help_home_3_text">\"Done today\" means \"done by me\". If it was another day, the ‹ arrow goes back one day and the calendar picks a date. Done by several people: \"Together\" below; its ▾ also says someone else did it alone. The cross skips it: it will come back later.</string>
     <string name="help_home_4_title">To do today</string>
     <string name="help_home_4_text">When someone hands you a task, it shows in red at the very top until someone does it. You can hand out tasks too, with the \"!\" on a task in the list.</string>
     <string name="help_home_5_title">Me and Household</string>

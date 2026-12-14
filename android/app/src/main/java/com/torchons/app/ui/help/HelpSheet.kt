@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -80,6 +81,9 @@ private fun HelpSheet(screen: HelpScreen, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
+        // Fully expanded, a long sheet went up under the status bar (handle and first lines
+        // behind the clock, 14/12/2026 visual pass): the sheet now stops below it.
+        modifier = Modifier.statusBarsPadding(),
     ) {
         Column(
             modifier = Modifier

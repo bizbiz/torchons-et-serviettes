@@ -3,8 +3,10 @@
 Décidé le 18/11/2026 (grill). Remplace l'écran d'onboarding prévu pour « À faire aujourd'hui »
 (`a-faire-aujourdhui.md`). Statut au 19/11 : livré en v0.46.0 — aide « ? » sur les 9 écrans,
 bulle « Noter une tâche », écran de bienvenue, carte « Un mot de Quentin », textes FR + EN
-(`aide-textes-brouillon.md`), dogfoodé sur le Pixel de Quentin. Reste le passage
-`android-design` en clair, sombre et grande police, jamais fait.
+(`aide-textes-brouillon.md`), dogfoodé sur le Pixel de Quentin. Passage `android-design` fait le
+14/12 sur l'émulateur (clair, sombre, police 1.3) : feuille d'aide arrêtée sous la barre d'état,
+boutons de « Un mot de Quentin » empilés, flèche de miniature gardée, section « Valider » et
+message de la bulle réécrits ; le message de la bulle reste à voir sur le téléphone.
 
 ## Pourquoi
 

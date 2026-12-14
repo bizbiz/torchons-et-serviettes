@@ -1665,7 +1665,7 @@
     <string name="common_error_complete">Erreur lors de la complétion</string>
     <string name="common_error_delete">Erreur lors de la suppression</string>
     <string name="common_error_vote">Erreur lors du vote</string>
-    <string name="home_all_rated">Toutes les tâches sont déjà notées !</string>
+    <string name="home_all_rated">Rien à noter : une tâche se note après 2 validations.</string>
     <string name="home_recycle_urgent">Plus de suggestions urgentes — réaffichage des tâches ignorées</string>
     <string name="home_recycle_affinity">Plus de suggestions d\'affinité — réaffichage des tâches ignorées</string>
     <string name="home_recycle_uncertain">Plus de suggestions sans cadence — réaffichage des tâches ignorées</string>
@@ -1778,7 +1778,7 @@
     <string name="help_home_2_title">Les trois étiquettes</string>
     <string name="help_home_2_text">« La plus urgente », c\'est la tâche commune la plus en retard. « Tu aimes bien », une tâche que tu as dit apprécier. « Sans cadence », une tâche sans fréquence fixe, à faire quand le besoin se fait sentir.</string>
     <string name="help_home_3_title">Valider</string>
-    <string name="help_home_3_text">La coche verte veut dire « fait par moi, maintenant ». Le calendrier sert si elle a été faite un autre jour, par quelqu\'un d\'autre, ou à plusieurs. La croix la passe : elle reviendra plus tard.</string>
+    <string name="help_home_3_text">« Fait aujourd\'hui » veut dire « fait par moi ». Si c\'était un autre jour, la flèche ‹ recule d\'un jour et le calendrier choisit une date. À plusieurs, « Ensemble » en dessous ; son ▾ dit aussi qu\'un autre l\'a faite seul. La croix la passe : elle reviendra plus tard.</string>
     <string name="help_home_4_title">À faire aujourd\'hui</string>
     <string name="help_home_4_text">Quand quelqu\'un te confie une tâche, elle s\'affiche en rouge tout en haut, jusqu\'à ce que quelqu\'un la fasse. Toi aussi tu peux en confier, avec le « ! » d\'une tâche dans la liste.</string>
     <string name="help_home_5_title">Moi et Foyer</string>
