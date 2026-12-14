@@ -64,6 +64,71 @@ def _seuil_bonus(tolerance: TaskTolerance, config: FoyerBonusConfig) -> float:
     return config.seuil_bonus_normal
 
 
+def _neutral(
+    reason: CompletionReason = CompletionReason.NEUTRAL,
+    days_early: int = 0,
+    days_late: int = 0,
+    pct_cycle: float = 0.0,
+) -> MultiplierResult:
+    """Result with multiplier 1.0 (plateau, one-off task, first completion...)."""
+    return MultiplierResult(
+        multiplier=1.0,
+        reason=reason,
+        days_early=days_early,
+        days_late=days_late,
+        pct_cycle=pct_cycle,
+    )
+
+
+def _late_result(
+    tolerance: TaskTolerance,
+    config: FoyerBonusConfig,
+    pct_cycle: float,
+    days_early: int,
+    days_late: int,
+) -> MultiplierResult:
+    """Zone bonus (retard) : bonus fixe au-dela du seuil, sinon plateau."""
+    if pct_cycle >= _seuil_bonus(tolerance, config):
+        return MultiplierResult(
+            multiplier=1.0 + config.bonus_pct,
+            reason=CompletionReason.BONUS_RETARD,
+            days_early=days_early,
+            days_late=days_late,
+            pct_cycle=pct_cycle,
+        )
+    # Retard mais sous le seuil : zone plateau, pas de bonus.
+    return _neutral(CompletionReason.NEUTRAL, days_early, days_late, pct_cycle)
+
+
+def _early_result(
+    tolerance: TaskTolerance,
+    config: FoyerBonusConfig,
+    pct_cycle: float,
+    days_early: int,
+    days_late: int,
+) -> MultiplierResult:
+    """Zone malus (avance ou a l'heure) : rampe lineaire au-dela du seuil."""
+    pct_avance = -pct_cycle  # fraction positive
+    seuil_m = _seuil_malus(tolerance, config)
+    if pct_avance <= seuil_m:
+        # Dans la zone plateau (pas assez en avance pour etre penalise).
+        return _neutral(CompletionReason.NEUTRAL, days_early, days_late, pct_cycle)
+
+    # Rampe lineaire : de 1.0 au seuil_m a plancher_malus a 100% avance.
+    # excess = 0 au seuil, 1 a 100% avance (clamp pour surete).
+    excess = min(1.0, (pct_avance - seuil_m) / max(1e-9, 1.0 - seuil_m))
+    mult = 1.0 - excess * (1.0 - config.plancher_malus)
+    mult = max(config.plancher_malus, min(1.0, mult))
+
+    return MultiplierResult(
+        multiplier=mult,
+        reason=CompletionReason.MALUS_AVANCE,
+        days_early=days_early,
+        days_late=days_late,
+        pct_cycle=pct_cycle,
+    )
+
+
 def compute_multiplier(
     *,
     recurrence_rule: dict | None,
@@ -104,45 +169,21 @@ def compute_multiplier(
     """
     # 1. Tache ponctuelle : pas d'echeance, pas de bonus/malus.
     if recurrence_rule is None:
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=0,
-            days_late=0,
-            pct_cycle=0.0,
-        )
+        return _neutral()
 
     # 2. Premiere completion : bypass systematique (pas d'historique pour juger).
     if completion_count_before_this == 0:
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.FIRST_COMPLETION,
-            days_early=0,
-            days_late=0,
-            pct_cycle=0.0,
-        )
+        return _neutral(CompletionReason.FIRST_COMPLETION)
 
     # 3. Calcul du due_date et de l'ecart relatif au cycle.
     hours = interval_hours(recurrence_rule)
     if not (hours > 0 and hours != float("inf")):
         # Recurrence sans intervalle interpretable : on traite comme ponctuelle.
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=0,
-            days_late=0,
-            pct_cycle=0.0,
-        )
+        return _neutral()
 
     interval_days = hours / 24.0
     if interval_days <= 0:
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=0,
-            days_late=0,
-            pct_cycle=0.0,
-        )
+        return _neutral()
 
     # due_date base sur la derniere completion (celle d'avant celle-ci) et
     # sur la recurrence. compute_due_date renvoie None si la regle est
@@ -152,13 +193,7 @@ def compute_multiplier(
         first_completed=first_completed_before_this,
     )
     if due is None:
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=0,
-            days_late=0,
-            pct_cycle=0.0,
-        )
+        return _neutral()
 
     # On travaille en jours entiers (cote Python comme cote Android, on
     # affiche des jours). completed_at peut etre timezone-aware — on le
@@ -172,52 +207,10 @@ def compute_multiplier(
     days_early = max(0, -delta_days)
     days_late = max(0, delta_days)
 
-    # 4. Zone bonus (retard).
+    # 4. Zone bonus (retard) ; 5. zone malus (avance).
     if delta_days > 0:
-        seuil_b = _seuil_bonus(tolerance, config)
-        if pct_cycle >= seuil_b:
-            return MultiplierResult(
-                multiplier=1.0 + config.bonus_pct,
-                reason=CompletionReason.BONUS_RETARD,
-                days_early=days_early,
-                days_late=days_late,
-                pct_cycle=pct_cycle,
-            )
-        # Retard mais sous le seuil : zone plateau, pas de bonus.
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=days_early,
-            days_late=days_late,
-            pct_cycle=pct_cycle,
-        )
-
-    # 5. Zone malus (avance).
-    pct_avance = -pct_cycle  # fraction positive
-    seuil_m = _seuil_malus(tolerance, config)
-    if pct_avance <= seuil_m:
-        # Dans la zone plateau (pas assez en avance pour etre penalise).
-        return MultiplierResult(
-            multiplier=1.0,
-            reason=CompletionReason.NEUTRAL,
-            days_early=days_early,
-            days_late=days_late,
-            pct_cycle=pct_cycle,
-        )
-
-    # Rampe lineaire : de 1.0 au seuil_m a plancher_malus a 100% avance.
-    # excess = 0 au seuil, 1 a 100% avance (clamp pour surete).
-    excess = min(1.0, (pct_avance - seuil_m) / max(1e-9, 1.0 - seuil_m))
-    mult = 1.0 - excess * (1.0 - config.plancher_malus)
-    mult = max(config.plancher_malus, min(1.0, mult))
-
-    return MultiplierResult(
-        multiplier=mult,
-        reason=CompletionReason.MALUS_AVANCE,
-        days_early=days_early,
-        days_late=days_late,
-        pct_cycle=pct_cycle,
-    )
+        return _late_result(tolerance, config, pct_cycle, days_early, days_late)
+    return _early_result(tolerance, config, pct_cycle, days_early, days_late)
 
 
 def apply_multiplier_to_points(base_points: int, result: MultiplierResult) -> int:

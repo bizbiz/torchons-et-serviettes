@@ -11,29 +11,22 @@ officiel du nouveau modele.
 
 from __future__ import annotations
 
-import calendar as _calendar
 import math
 from datetime import date, datetime, timedelta, timezone
-from statistics import median
 
 from app.models.enums import UrgencyState
-
-
-# --- Constantes recurrence "uncertain" (v0.14) ---
-
-# Intervalle par defaut tant qu'on a moins de 2 completions pour une tache
-# uncertain. Choisi sur la base du cas canonique "lessive" (~7j).
-COLD_START_INTERVAL_DAYS = 7
-
-# K = nombre de cycles de l'intervalle infere dans la fenetre d'observation.
-# Fenetre = K * inferred_interval. Permet une adaptation auto aux changements
-# de cadence. Voir compute_inferred_interval_days().
-INFERENCE_CYCLES = 5
-
-# Plafond du score de ranking d/i pour eviter qu'une tache oubliee depuis
-# 6 mois ecrase tout. Au-dela de 2x la cadence, toutes les taches sont
-# egalement "tres en retard", le tie-break par d resoud.
-UNCERTAIN_SCORE_CAP = 2.0
+from app.services.recurrence_calendar import (  # noqa: F401  (re-exported)
+    add_months,
+    anniversary_due,
+    calendar_due,
+)
+from app.services.recurrence_uncertain import (  # noqa: F401  (re-exported)
+    COLD_START_INTERVAL_DAYS,
+    INFERENCE_CYCLES,
+    UNCERTAIN_SCORE_CAP,
+    compute_inferred_interval_days,
+    compute_uncertain_countdown_label,
+)
 
 
 def is_uncertain(rule: dict | None) -> bool:
@@ -149,39 +142,11 @@ def _legacy_interval(rtype: str, rule: dict) -> int:
     return max(1, every_n_weeks * 7)
 
 
-def add_months(d: date, months: int) -> date:
-    """`d` plus `months` calendar months, the day clamped to the month's end.
-
-    Same semantics as `LocalDate.plusMonths` in Kotlin: 31 Jan + 1 -> 28/29 Feb.
-    """
-    y, m = divmod(d.month - 1 + months, 12)
-    year, month = d.year + y, m + 1
-    return date(year, month, min(d.day, _calendar.monthrange(year, month)[1]))
-
-
 def next_anniversary_due(rule: dict, first: date, last: date) -> date:
-    """Due date of an `anniversary` rule: anchored on the FIRST completion.
-
-    Occurrences are `first + k * every_n_months` (k >= 1), each computed from
-    the anchor so a 31st does not decay to the 28th. The due one is the
-    earliest occurrence the LAST completion has not honoured; a completion
-    honours an occurrence when made on or after its orange window opens, i.e.
-    while the task is shown orange or red. Doing it late therefore never moves
-    the next one: no drift, which `interval: 365` cannot promise.
-
-    Pure, no clock. Mirrored by `nextAnniversaryDue` in TaskUrgencyCalculator.kt.
-    """
-    n = _anniversary_months(rule)
-    window = timedelta(days=_orange_window_days(rule))
-    # Start near the last completion rather than at k=1: a monthly rule
-    # anchored ten years ago would otherwise walk 120 occurrences.
-    months_between = (last.year - first.year) * 12 + (last.month - first.month)
-    k = max(1, months_between // n)
-    while k > 1 and add_months(first, (k - 1) * n) - window > last:
-        k -= 1
-    while add_months(first, k * n) - window <= last:
-        k += 1
-    return add_months(first, k * n)
+    """Due date of an `anniversary` rule (see `recurrence_calendar.anniversary_due`)."""
+    return anniversary_due(
+        _anniversary_months(rule), _orange_window_days(rule), first, last
+    )
 
 
 def next_due(
@@ -227,33 +192,7 @@ def next_due(
         return last_completed + timedelta(days=n_days)
 
     elif rtype == "calendar":
-        # Ancrage CALENDAIRE : l'echeance ne depend pas de la derniere
-        # completion, c'est toute sa raison d'etre. Faire ses impots en juin
-        # ne deplace pas l'echeance de l'an prochain.
-        months = rule.get("months") or [1]
-        day = rule.get("day", 1)
-        # now.year + 2: a deadline honoured early may push to the year after next
-        # (yearly task done on 30 Dec for 1 Jan).
-        candidates = sorted(
-            datetime(y, m, day, tzinfo=timezone.utc)
-            for y in range(now.year - 1, now.year + 3)
-            for m in months
-        )
-        # La derniere echeance PASSEE fait foi tant qu'elle n'est pas honoree ;
-        # une fois honoree, on vise la suivante. Sans ca, une tache faite le
-        # jour meme repasserait due immediatement.
-        # A completion honours a deadline as soon as its orange window is open,
-        # i.e. while the task is shown orange: done on 10 May for the 15th, it
-        # must not turn red on the 16th. Same rule as next_anniversary_due.
-        window = timedelta(days=_orange_window_days(rule))
-        past = [d for d in candidates if d <= now]
-        start = max(past) if past else now
-        for d in candidates:
-            if d < start:
-                continue
-            if last_completed is None or last_completed < d - window:
-                return d
-        return None
+        return calendar_due(rule, last_completed, now, _orange_window_days(rule))
 
     elif rtype == "anniversary":
         if last_completed is None:
@@ -569,86 +508,6 @@ def compute_countdown_label(due_date: date | None, today: date) -> str:
         return "a faire aujourd'hui"
     n = -delta
     return f"en retard de {n} j"
-
-
-def compute_uncertain_countdown_label(
-    last_completed: datetime | None,
-    today: date,
-) -> str:
-    """Libelle factuel FR pour une tache 'uncertain' (Q9).
-
-    Retourne :
-    - "Pas encore faite" si jamais completee
-    - "Fait aujourd'hui" si completee aujourd'hui
-    - "Fait hier" si completee hier
-    - "Fait il y a N j" sinon
-    """
-    if last_completed is None:
-        return "Pas encore faite"
-    delta = (today - last_completed.date()).days
-    if delta <= 0:
-        return "Fait aujourd'hui"
-    if delta == 1:
-        return "Fait hier"
-    return f"Fait il y a {delta} j"
-
-
-def compute_inferred_interval_days(
-    completion_times: list[datetime],
-    absent_days_per_gap: list[int] | None = None,
-) -> float | None:
-    """Infere la cadence effective d'une tache 'uncertain' a partir de son
-    historique de completions (Q5, Q6.1 gamma, Q6.2 freeze).
-
-    Algorithme (2 passes) :
-      1. Calcule les intervalles bruts entre completions consecutives triees
-         chronologiquement (en jours calendaires).
-      2. Si absent_days_per_gap est fourni (freeze respecte, Q6.2) : soustrait
-         les jours absents de chaque intervalle. Les intervalles effectifs
-         <= 0 sont clampes a une petite valeur pour ne pas fausser la mediane.
-      3. Pass 1 : mediane sur tous les intervalles effectifs.
-      4. Pass 2 : ne garde que les intervalles dont la completion de FIN est
-         posterieure a (now - INFERENCE_CYCLES * mediane_pass1). Recalcule
-         la mediane. Si la fenetre est vide, garde la pass 1.
-
-    Retourne None si moins de 2 completions (cold start, Q4). Le caller
-    basculera alors sur COLD_START_INTERVAL_DAYS pour le ranking.
-
-    Parametres :
-    - completion_times : datetimes de completion, dans N'IMPORTE QUEL ordre
-      (on trie ici).
-    - absent_days_per_gap : pour chaque paire consecutive (i, i+1) apres tri,
-      nombre de jours absents. Longueur = len(completions) - 1. None si le
-      freeze ne s'applique pas (tache non requires_home ou freeze off).
-    """
-    if not completion_times or len(completion_times) < 2:
-        return None
-
-    ordered = sorted(completion_times)
-    gaps_days: list[float] = []
-    ends: list[datetime] = []
-    for i in range(1, len(ordered)):
-        start = ordered[i - 1]
-        end = ordered[i]
-        raw = (end - start).total_seconds() / 86400.0
-        absent = 0
-        if absent_days_per_gap is not None and i - 1 < len(absent_days_per_gap):
-            absent = max(0, absent_days_per_gap[i - 1])
-        effective = max(0.1, raw - absent)
-        gaps_days.append(effective)
-        ends.append(end)
-
-    if not gaps_days:
-        return None
-
-    pass1 = float(median(gaps_days))
-
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(days=INFERENCE_CYCLES * pass1)
-    windowed = [g for g, end in zip(gaps_days, ends) if end >= cutoff]
-    if not windowed:
-        return pass1
-    return float(median(windowed))
 
 
 def compute_effective_today(
