@@ -65,12 +65,8 @@ data class TaskDetailUiState(
     val effortVotes: EffortVotesState? = null,
     /** v0.28 : modal "+ d'info" frequence ouvert. */
     val showFrequencyInfo: Boolean = false,
-    /** v0.29 : modal "+ d'info" effort ouvert. */
-    val showEffortInfo: Boolean = false,
-    /** v0.28 : modal "+ d'info" affinite ouvert. */
-    val showAffinityInfo: Boolean = false,
+    /** The full-screen « Effort & affinité » page is open (EffortAffinityPage.kt). */
+    val showVotesPage: Boolean = false,
     /** v0.28 : FrequencyVoteDialog ouvert (depuis le bandeau ou + d'info). */
     val showFrequencyVoteDialog: Boolean = false,
-    /** v0.28 : EffortVoteDialog ouvert (depuis le bandeau ou + d'info). */
-    val showEffortVoteDialog: Boolean = false,
 )

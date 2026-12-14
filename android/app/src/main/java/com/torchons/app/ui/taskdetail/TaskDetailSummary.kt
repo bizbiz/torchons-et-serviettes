@@ -62,9 +62,17 @@ import com.torchons.app.data.model.TaskContextRef
 private val BonusGreen = Color(0xFF2E7D32)
 private val MalusOrange = Color(0xFFEF6C00)
 
-/** State dot + countdown, then the points of the selected day ([preview] null = unknown). */
+/**
+ * State dot + countdown (+ [headlineInfo], the ⓘ explaining the points), then the points of the
+ * selected day ([preview] null = unknown).
+ */
 @Composable
-internal fun TaskStateCard(stateColor: Color, headline: String, preview: CompletionPreview?) {
+internal fun TaskStateCard(
+    stateColor: Color,
+    headline: String,
+    preview: CompletionPreview?,
+    headlineInfo: (@Composable () -> Unit)? = null,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -81,6 +89,10 @@ internal fun TaskStateCard(stateColor: Color, headline: String, preview: Complet
                     fontWeight = FontWeight.SemiBold,
                     color = stateColor,
                 )
+                if (headlineInfo != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    headlineInfo()
+                }
             }
             if (preview != null) {
                 Spacer(modifier = Modifier.height(6.dp))
@@ -230,10 +242,8 @@ private fun EffortAffinitySection(
 ) {
     SectionHeader(
         title = stringResource(R.string.task_detail_section_effort_affinity),
-        onInfo = {
-            if (uiState.effortVotes != null) viewModel.openEffortInfo() else viewModel.openAffinityInfo()
-        },
-        onEdit = if (isCurrentUserAssigned) ({ viewModel.openRatingDialog(currentUserId) }) else null,
+        onInfo = { viewModel.openVotesPage() },
+        onEdit = if (isCurrentUserAssigned) ({ viewModel.openVotesPage() }) else null,
     )
     val myAffinity = uiState.ratings.firstOrNull { it.userId == currentUserId }?.affinity
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(end = 12.dp)) {
@@ -248,7 +258,7 @@ private fun EffortAffinitySection(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable { viewModel.openAffinityInfo() },
+            modifier = Modifier.clickable { viewModel.openVotesPage() },
         ) {
             Icon(Icons.Default.Favorite, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))

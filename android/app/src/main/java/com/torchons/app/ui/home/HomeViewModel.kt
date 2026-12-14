@@ -283,6 +283,8 @@ class HomeViewModel @Inject constructor(
                 // v0.32 : flag gamif du foyer courant (pour que l'UI gamif
                 // disparaisse instantanement si l'autre membre a toggle).
                 async { homeRepository.refreshCurrentFoyerGamification() },
+                // Bonus/malus knobs, for the offline points preview (BonusMalus).
+                async { homeRepository.refreshBonusConfig() },
             ).awaitAll()
             val suggestionsResult = suggestionsDeferred.await()
             if (suggestionsResult.success) {

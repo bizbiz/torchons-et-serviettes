@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.torchons.app.R
 import com.torchons.app.data.model.FrequencyVotesState
 import com.torchons.app.util.DurationFormat
+import android.content.res.Resources
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Modal "+ d'info" sur la frequence d'une tache (v0.28).
@@ -276,5 +279,18 @@ private fun MonthDetailGrid(daysPerMonth: Map<String, Int>) {
                 }
             }
         }
+    }
+}
+
+private val DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+/** « voté le dd/MM/yyyy », or null when the date is missing or unreadable. */
+internal fun formatVoteDate(res: Resources, iso: String?): String? {
+    if (iso.isNullOrBlank()) return null
+    return try {
+        val odt = OffsetDateTime.parse(iso)
+        res.getString(R.string.vote_info_voted_on_format, odt.format(DATE_FMT))
+    } catch (_: Exception) {
+        null
     }
 }

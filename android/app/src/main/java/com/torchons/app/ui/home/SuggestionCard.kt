@@ -38,6 +38,7 @@ import com.torchons.app.R
 import com.torchons.app.data.model.TaskContextRef
 import com.torchons.app.data.model.Suggestion
 import com.torchons.app.ui.common.CelebrationCardContent
+import com.torchons.app.ui.common.PointsInfoIcon
 import com.torchons.app.ui.common.SoloPointsInfoDialog
 import com.torchons.app.ui.common.rememberCelebration
 import com.torchons.app.ui.common.taskStateColor
@@ -75,6 +76,8 @@ internal fun SuggestionCard(
     /** Collective completion by the given participants at the given date. */
     onCompleteCollective: (participantIds: List<String>, isoDate: String) -> Unit,
     onEdit: () -> Unit,
+    /** « Voir les votes » of the effort box: the task page with the votes page open. */
+    onSeeVotes: () -> Unit = {},
     onDismiss: () -> Unit = {},
     /** Reason `today` (the red stack): its header (« À faire aujourd'hui · 1 sur 3 »). */
     todayHeader: String? = null,
@@ -191,6 +194,19 @@ internal fun SuggestionCard(
                 )
             }
 
+            // Completion controls state — declared before the countdown and the points
+            // line because the points follow the selected date. Keyed on taskId so it
+            // resets to "today / everyone" whenever the suggested task changes or the
+            // screen leaves composition.
+            val memberIds = remember(members) { members.map { it.first } }
+            val selection = rememberCompletionSelection(suggestion.taskId, memberIds)
+
+            // Date-aware points preview: backdating changes bonus/malus, so the points
+            // line must follow the selected date (a late bonus disappears when the
+            // completion is dated back before the due date). Until it arrives, the
+            // line keeps the /suggestions prediction. Offline the phone computes it.
+            val datePreview = rememberDatePreview(suggestion.taskId, selection, previewProvider)
+
             // Countdown text (dans Nj / aujourd'hui / en retard de Nj). Couleur
             // selon l'etat (vert/orange/rouge) renvoye par /api/suggestions.
             // Pour uncertain (v0.14) : libelle factuel "Fait il y a X j" au lieu
@@ -205,13 +221,26 @@ internal fun SuggestionCard(
             } else {
                 TaskUrgencyCalculator.countdownLabelFromDays(urgencyRes, suggestion.daysUntilDue)
             }
-            if (countdownLabel.isNotEmpty()) {
-                Text(
-                    text = countdownLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = taskStateColor(suggestion.state, withoutCadence),
-                    fontWeight = FontWeight.Medium,
-                )
+            // Followed by the ⓘ that explains the points of the selected day (late bonus /
+            // early malus, PointsExplanationSheet), when gamification is on.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (countdownLabel.isNotEmpty()) {
+                    Text(
+                        text = countdownLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = taskStateColor(suggestion.state, withoutCadence),
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                if (gamificationVisible && datePreview != null) {
+                    Spacer(Modifier.width(6.dp))
+                    PointsInfoIcon(
+                        preview = datePreview,
+                        sharedCount = sharedParticipantCount(selection, members.size),
+                        soloShownElsewhere = true,
+                        onSeeVotes = onSeeVotes,
+                    )
+                }
             }
 
             // Piece + categorie (ligne discrete sous le titre)
@@ -219,20 +248,8 @@ internal fun SuggestionCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Completion controls state — declared before the points line
-            // because the predicted points follow the selected date. Keyed on
-            // taskId so it resets to "today / everyone" whenever the suggested
-            // task changes or the screen leaves composition.
-            val memberIds = remember(members) { members.map { it.first } }
-            val selection = rememberCompletionSelection(suggestion.taskId, memberIds)
             val dayOffset = selection.dayOffset
 
-            // Date-aware points preview: backdating changes bonus/malus, so
-            // the points line must follow the selected date (a late bonus
-            // disappears when the completion is dated back before the due
-            // date). J-0 keeps the /suggestions prediction; null on fetch
-            // failure (offline) falls back to it too.
-            val datePreview = rememberDatePreview(suggestion.taskId, selection, previewProvider)
             // Best-known single-completion points for the current selection,
             // passed to the celebration so it can attribute exact points.
             val singlePreviewPoints = datePreview?.finalPoints

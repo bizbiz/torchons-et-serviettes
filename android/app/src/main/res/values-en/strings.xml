@@ -1291,25 +1291,7 @@
     <string name="objectives_dialog_delete_title">Delete this goal?</string>
     <string name="objectives_dialog_delete_message_format">“%1$s” — this action is permanent.</string>
 
-    <!-- AffinityInfoDialog (v0.28) -->
-    <string name="affinity_info_title">Affinity: how does it work?</string>
-    <string name="affinity_info_message">Your affinity is your personal preference for this task (from 1 = I hate it to 10 = I love it). It personalises YOUR suggestions, but doesn\'t affect others\' suggestions. Nobody can ask you to re-vote — it\'s your feeling.</string>
-    <string name="affinity_info_me_label">You</string>
-    <string name="affinity_info_button_edit_my">Edit my affinity</string>
-    <string name="affinity_info_not_rated">Not yet rated</string>
-    <string name="affinity_info_row_format">%1$d/10 — %2$s</string>
-    <string name="affinity_label_hate">I hate it</string>
-    <string name="affinity_label_meh">meh</string>
-    <string name="affinity_label_neutral">neutral</string>
-    <string name="affinity_label_like">I like it</string>
-    <string name="affinity_label_love">I love it</string>
-
-    <!-- EffortInfoDialog (v0.29) -->
-    <string name="effort_info_title">Effort: how does it work?</string>
-    <string name="effort_info_message_gamif">Effort is the average time a task takes, voted on by each member of the household. It\'s used to compute the points earned when the task is validated — these feed the fair-share split between you and the household\'s overall backlog. The more votes, the more accurate. You can adjust your vote.</string>
-    <string name="effort_info_message_no_gamif">Effort is the average time a task takes, voted on by each member of the household. It helps better estimate the required time and prioritise between short and long tasks. The more votes, the more accurate. You can adjust your vote.</string>
-
-    <!-- Common vote dialogs (Effort + Frequency Info) -->
+    <!-- Common vote strings (Effort & affinity page, FrequencyInfoDialog) -->
     <string name="vote_info_me_label">You</string>
     <string name="vote_info_button_edit_my">Edit my vote</string>
     <string name="vote_info_button_ask_revote">Ask to re-vote</string>
@@ -1392,6 +1374,52 @@
     <string name="solo_points_message_compare">Points are used to compare each household member\'s contribution (fair-share).</string>
     <string name="solo_points_message_solo">This task has only one participant: there\'s nobody to compare with, so it doesn\'t earn any points.</string>
     <string name="solo_points_message_still_useful">Validating it is still useful: it resets the overdue counter to zero and keeps your history up to date. 👍</string>
+
+    <!-- PointsExplanationSheet — the ⓘ next to the countdown (home card, task page) -->
+    <string name="points_sheet_info_cd">How are the points worked out?</string>
+    <string name="points_sheet_title">This task\'s points</string>
+    <string name="points_sheet_task_points">Task points</string>
+    <string name="points_sheet_by_effort">based on its effort</string>
+    <string name="points_sheet_effort_info_cd">What is effort?</string>
+    <string name="points_sheet_effort_title">Effort</string>
+    <string name="points_sheet_effort_text">Effort is how long the task takes. Everyone votes on it, and the average gives the task\'s points.</string>
+    <string name="points_sheet_see_votes">See the votes</string>
+    <!-- « Effort & affinity » page (EffortAffinityPage.kt) -->
+    <string name="effort_affinity_title">Effort &amp; affinity</string>
+    <string name="effort_affinity_effort_header">EFFORT · how long the task takes</string>
+    <string name="effort_affinity_affinity_header">AFFINITY · just for you</string>
+    <string name="effort_affinity_not_voted">not voted yet</string>
+    <string name="effort_affinity_points_line">The task is worth %1$s</string>
+    <string name="effort_affinity_points_change">The task is worth %1$s → %2$s</string>
+    <string name="effort_affinity_affinity_hint">The more you like it, the more we suggest it to you. It changes nothing for the others.</string>
+    <string name="points_sheet_bonus_label">Late bonus</string>
+    <string name="points_sheet_bonus_hint">done well after the planned date</string>
+    <string name="points_sheet_malus_label">Early malus</string>
+    <string name="points_sheet_malus_hint">done well before the planned date</string>
+    <plurals name="points_sheet_bonus_value">
+        <item quantity="one">+%d pt</item>
+        <item quantity="other">+%d pts</item>
+    </plurals>
+    <plurals name="points_sheet_malus_value">
+        <item quantity="one">−%d pt</item>
+        <item quantity="other">−%d pts</item>
+    </plurals>
+    <string name="points_sheet_total_label">You earn</string>
+    <plurals name="points_sheet_together_two">
+        <item quantity="one">Two of you: %d pt each</item>
+        <item quantity="other">Two of you: %d pts each</item>
+    </plurals>
+    <plurals name="points_sheet_together_three">
+        <item quantity="one">Three of you: %d pt each</item>
+        <item quantity="other">Three of you: %d pts each</item>
+    </plurals>
+    <!-- %1$d = number of people (4 or more), %2$d = points each -->
+    <plurals name="points_sheet_together_many">
+        <item quantity="one">%1$d of you: %2$d pt each</item>
+        <item quantity="other">%1$d of you: %2$d pts each</item>
+    </plurals>
+    <string name="points_sheet_rule">Done too early, a task earns less; done late, a little more.</string>
+    <string name="points_sheet_first_time">No bonus or malus the first time.</string>
 
     <!-- InfoTooltip — TOLERANCE_INFO_TEXT -->
     <string name="tolerance_info_text">Tolerance doesn\'t change the displayed state of a task (green / orange / red) nor when it becomes overdue. It only affects the priority of the “most urgent” selector on the home page:\n\n• STRICT: shown first as soon as it\'s overdue.\n• NORMAL: shown if no strict task is overdue.\n• LOOSE: shown last, when no other task is overdue.\n\nTo make a task turn red sooner, shorten its recurrence interval — not its tolerance.</string>

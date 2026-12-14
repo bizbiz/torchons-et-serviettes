@@ -44,6 +44,14 @@ class CompletionSelection(private val today: LocalDate, memberIds: Set<String>) 
     val isoDate: String get() = CompletionDateLabels.toIsoNoonUtc(date)
 }
 
+/**
+ * The people the points sheet's « À deux : N pts chacun » line speaks of: those picked on the
+ * Ensemble button when there are several, otherwise everybody ([memberCount]). The sheet shows
+ * the line only from two people up.
+ */
+fun sharedParticipantCount(selection: CompletionSelection, memberCount: Int): Int =
+    if (selection.participantIds.size > 1) selection.participantIds.size else memberCount
+
 @Composable
 fun rememberCompletionSelection(key: Any, memberIds: List<String>): CompletionSelection {
     val today = LocalDate.now()
@@ -54,8 +62,9 @@ fun rememberCompletionSelection(key: Any, memberIds: List<String>): CompletionSe
 }
 
 /**
- * Server points preview for the selected past day, for one participant; null at J-0 (the caller
- * keeps its own today prediction) and when the server cannot be asked (offline).
+ * Points preview for the selected day (J-0 included), for one participant: the server's, or the
+ * phone's own computation offline (CompletionChecks.preview). Null only until it has arrived, so
+ * the caller keeps its own today prediction meanwhile. The points sheet reads it too.
  */
 @Composable
 fun rememberDatePreview(
@@ -65,7 +74,7 @@ fun rememberDatePreview(
 ): CompletionPreview? {
     var preview by remember(key) { mutableStateOf<CompletionPreview?>(null) }
     LaunchedEffect(key, selection.date) {
-        preview = if (selection.dayOffset == 0) null else previewProvider(selection.isoDate, 1)
+        preview = previewProvider(selection.isoDate, 1)
     }
     return preview
 }

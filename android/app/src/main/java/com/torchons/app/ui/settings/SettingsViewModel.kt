@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -50,6 +51,7 @@ class SettingsViewModel @Inject constructor(
     private val revocationMonitor: DeviceRevocationMonitor,
     private val pendingDao: PendingOperationDao,
     private val syncTrigger: SyncTrigger,
+    private val bonusConfigCache: com.torchons.app.data.repository.BonusConfigCache,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
@@ -112,6 +114,10 @@ class SettingsViewModel @Inject constructor(
 
     init {
         seedFoyerFromCache()
+        // Every config read or written here is kept for the offline points preview.
+        viewModelScope.launch {
+            _bonusConfig.filterNotNull().collect { bonusConfigCache.save(it) }
+        }
         loadAll()
         checkBackend()
     }

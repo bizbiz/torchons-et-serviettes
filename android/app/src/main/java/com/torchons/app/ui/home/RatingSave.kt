@@ -30,6 +30,18 @@ suspend fun saveRatingData(
     ).getOrThrow()
 }
 
+/**
+ * The votes page's save: sends only the votes given (null = unchanged), same steps as
+ * [saveRatingData], and no frequency vote at all. Result is the first refusal, if any.
+ */
+suspend fun saveVotesOnly(votes: VoteRepository, taskId: String, affinity: Int?, effortPoints: Int?): Result<Unit> =
+    runRatingSteps(
+        buildList {
+            affinity?.let { add { votes.voteAffinity(taskId, it) } }
+            effortPoints?.let { add { votes.voteEffort(taskId, it) } }
+        },
+    )
+
 /** Runs [steps] in order and stops at the first failure, which is the result. */
 internal suspend fun runRatingSteps(steps: List<suspend () -> Result<Unit>>): Result<Unit> {
     for (step in steps) {

@@ -16,6 +16,7 @@ import com.torchons.app.data.repository.TaskVotesCache
 import com.torchons.app.data.repository.VoteRepository
 import com.torchons.app.ui.common.RatingRecurrence
 import com.torchons.app.ui.home.saveRatingData
+import com.torchons.app.ui.home.saveVotesOnly
 import com.torchons.app.ui.common.UserError
 import com.torchons.app.ui.common.UserErrors
 import com.torchons.app.util.TaskUrgencyCalculator
@@ -91,6 +92,8 @@ class TaskDetailViewModel @Inject constructor(
     private var votesFetched = false
 
     init {
+        // Route argument `votes`: the home card's « Voir les votes » opens the page on arrival.
+        if (savedStateHandle.get<Boolean>("votes") == true) openVotesPage()
         observeCache()
         observeQueuedVotes()
         loadCachedVotes()
@@ -425,29 +428,34 @@ class TaskDetailViewModel @Inject constructor(
     fun dismissFrequencyInfo() {
         _uiState.value = _uiState.value.copy(showFrequencyInfo = false)
     }
-    fun openEffortInfo() {
-        _uiState.value = _uiState.value.copy(showEffortInfo = true)
+    fun openVotesPage() {
+        _uiState.value = _uiState.value.copy(showVotesPage = true)
     }
-    fun dismissEffortInfo() {
-        _uiState.value = _uiState.value.copy(showEffortInfo = false)
+    fun dismissVotesPage() {
+        _uiState.value = _uiState.value.copy(showVotesPage = false)
     }
-    fun openAffinityInfo() {
-        _uiState.value = _uiState.value.copy(showAffinityInfo = true)
+
+    /** Saves from the votes page: only the vote(s) given, never the frequency (see saveVotesOnly). */
+    fun submitVotes(affinity: Int?, effortPoints: Int?) {
+        viewModelScope.launch {
+            saveVotesOnly(votes, taskId, affinity, effortPoints).fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        showVotesPage = false,
+                        completionMessage = appContext.getString(R.string.task_detail_notes_saved),
+                    )
+                    refresh()
+                },
+                onFailure = { _uiState.value = _uiState.value.copy(error = UserErrors.from(appContext, it)) },
+            )
+        }
     }
-    fun dismissAffinityInfo() {
-        _uiState.value = _uiState.value.copy(showAffinityInfo = false)
-    }
+
     fun openFrequencyVoteDialog() {
         _uiState.value = _uiState.value.copy(showFrequencyVoteDialog = true)
     }
     fun dismissFrequencyVoteDialog() {
         _uiState.value = _uiState.value.copy(showFrequencyVoteDialog = false)
-    }
-    fun openEffortVoteDialog() {
-        _uiState.value = _uiState.value.copy(showEffortVoteDialog = true)
-    }
-    fun dismissEffortVoteDialog() {
-        _uiState.value = _uiState.value.copy(showEffortVoteDialog = false)
     }
 
     /** The tolerance pencil (TaskDetailSummary.kt): offline-first, the cached task updates the page. */
@@ -475,29 +483,6 @@ class TaskDetailViewModel @Inject constructor(
                 onFailure = { e ->
                     _uiState.value = _uiState.value.copy(
                         showFrequencyVoteDialog = false,
-                        error = UserErrors.from(appContext, e),
-                    )
-                },
-            )
-        }
-    }
-
-    /** Soumet le vote d'effort (depuis EffortVoteDialog). */
-    fun submitEffortVote(points: Int) {
-        viewModelScope.launch {
-            // Online-first, queued when the network fails (D3): only a refusal is an error.
-            votes.voteEffort(taskId, points).fold(
-                onSuccess = {
-                    _uiState.value = _uiState.value.copy(
-                        showEffortVoteDialog = false,
-                        completionMessage = appContext.getString(R.string.task_detail_vote_saved),
-                    )
-                    refreshEffortVotes()
-                    refresh()  // pour les ratings + scorePoints recalcule
-                },
-                onFailure = { e ->
-                    _uiState.value = _uiState.value.copy(
-                        showEffortVoteDialog = false,
                         error = UserErrors.from(appContext, e),
                     )
                 },

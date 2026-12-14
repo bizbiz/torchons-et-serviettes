@@ -32,9 +32,13 @@ class HomeRepository @Inject constructor(
     private val apiService: ApiService,
     private val snapshotDao: ViewSnapshotDao,
     private val tokenManager: TokenManager,
+    private val bonusConfigCache: BonusConfigCache,
 ) {
 
     private val gson = Gson()
+
+    /** Keeps the household's bonus/malus knobs for the offline points preview. */
+    suspend fun refreshBonusConfig(): Boolean = bonusConfigCache.refresh()
 
     // -------------------------------------------------------------------
     // Suggestions

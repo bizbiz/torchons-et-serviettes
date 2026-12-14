@@ -131,6 +131,17 @@ admins), allumé il lance la demande de permission, et un refus la ramène à l'
 Valider une tâche qui gèle sur un Wi-Fi absent des réseaux maison du membre propose de l'ajouter
 (`HomeNetworkSuggestions`) ; « non » est mémorisé sur le téléphone, par nom de réseau.
 
+**Points d'une validation : bonus/malus (copie côté app depuis le 14/12/2026).** Le serveur
+calcule le multiplicateur (`backend/app/services/bonus_malus.py`, `compute_multiplier`) : bonus
+fixe en retard au-delà du seuil de la tolérance, malus en rampe en avance, plancher 1 pt, 0 pour
+une tâche à un seul assigné. L'app en garde une copie, `util/BonusMalus.kt`, pour que la ligne
+💰 et la feuille ⓘ des points restent justes hors ligne : `CompletionChecks.preview` demande au
+serveur et, sans réponse, calcule depuis Room (validations en attente comprises) et la config du
+foyer mise en cache (`BonusConfigCache`, défauts tant qu'elle n'a jamais été lue). Les deux côtés
+sont testés contre `shared/test-vectors/bonus_malus.json`, comme le gel. Écart connu, non
+tranché : pour `monthly_variable`, la date prévue du serveur part du mois en cours, celle de
+`TaskUrgencyCalculator` du mois de la dernière validation ; `BonusMalus.kt` suit le serveur.
+
 ## Ordre de synchronisation
 
 Un client qui émet un **nouveau type** d'opération `/sync` exige que le gestionnaire serveur

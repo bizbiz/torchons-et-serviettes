@@ -61,6 +61,8 @@ import com.torchons.app.ui.common.showUserError
 @Composable
 fun HomeScreen(
     onTaskClick: (String) -> Unit = {},
+    /** The task page with its « Effort & affinité » page open (from the points box). */
+    onSeeVotes: (String) -> Unit = {},
     onEditTask: (String) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     /** P1 refonte — tap sur la card "Foyer" : navigue vers l'ecran Foyer
@@ -474,6 +476,7 @@ fun HomeScreen(
                         viewModel.completeTaskCollective(suggestion.taskId, ids, iso)
                     },
                     onEdit = { onEditTask(suggestion.taskId) },
+                    onSeeVotes = { onSeeVotes(suggestion.taskId) },
                     onDismiss = { viewModel.dismissSuggestion(suggestion.taskId, suggestion.reason) },
                 )
             }

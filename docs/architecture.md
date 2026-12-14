@@ -125,6 +125,17 @@ the permission request, and a refusal brings the window back at the next opening
 task that freezes on a Wi-Fi that is not one of the member's home networks offers to add it
 (`HomeNetworkSuggestions`); "no" is remembered on the phone, by network name.
 
+**Points of a completion: bonus/penalty (app-side copy since 2026-12-14).** The server computes
+the multiplier (`backend/app/services/bonus_malus.py`, `compute_multiplier`): a fixed bonus when
+late past the tolerance's threshold, a ramped penalty when early, a 1-point floor, 0 for a task
+with a single assignee. The app keeps a copy, `util/BonusMalus.kt`, so that the 💰 line and the
+points ⓘ sheet stay right offline: `CompletionChecks.preview` asks the server and, without an
+answer, computes from Room (pending completions included) and the cached household config
+(`BonusConfigCache`, defaults until it has been read once). Both sides are tested against
+`shared/test-vectors/bonus_malus.json`, like the freeze. Known gap, not settled: for
+`monthly_variable`, the server's due date starts from the current month, `TaskUrgencyCalculator`'s
+from the month of the last completion; `BonusMalus.kt` follows the server.
+
 ## Sync ordering
 
 A client that emits a **new type** of `/sync` operation requires the matching server handler

@@ -8,6 +8,7 @@ import com.torchons.app.data.local.dao.CompletionDao
 import com.torchons.app.data.local.dao.TaskDao
 import com.torchons.app.data.local.entities.CompletionEntity
 import com.torchons.app.data.local.entities.toEntity
+import com.torchons.app.data.model.BonusConfig
 import com.torchons.app.data.model.Completion
 import com.torchons.app.data.model.CompletionPreview
 import com.torchons.app.data.model.RecurrenceRule
@@ -18,6 +19,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
@@ -41,17 +43,38 @@ class CompletionChecks @Inject constructor(
     private val taskDao: TaskDao,
     private val completionDao: CompletionDao,
     private val tokenManager: TokenManager,
+    private val bonusConfigCache: BonusConfigCache,
     @ApplicationContext private val context: Context,
 ) {
 
-    /** Server-side points preview (bonus/malus by date and participant count). Null offline or on error. */
+    /**
+     * Points preview (bonus/malus by date and participant count). Online the server answers (it
+     * is authoritative); offline or on error the phone computes it from Room and the cached
+     * household config ([localCompletionPreview]). Null only when the task or the date is unknown.
+     */
     suspend fun preview(taskId: String, isoDate: String, numParticipants: Int): CompletionPreview? =
+        serverPreview(taskId, isoDate, numParticipants) ?: localPreview(taskId, isoDate, numParticipants)
+
+    private suspend fun serverPreview(taskId: String, isoDate: String, numParticipants: Int): CompletionPreview? =
         try {
             val resp = apiService.getCompletionPreview(taskId, isoDate, numParticipants)
             if (resp.isSuccessful) resp.body() else null
         } catch (_: Exception) {
             null
         }
+
+    private suspend fun localPreview(taskId: String, isoDate: String, numParticipants: Int): CompletionPreview? {
+        val task = taskDao.getById(taskId) ?: return null
+        val at = parseInstant(isoDate) ?: return null
+        return localCompletionPreview(
+            task = task,
+            completions = completionDao.getByTask(taskId),
+            completedAt = at,
+            numParticipants = numParticipants,
+            config = bonusConfigCache.load() ?: BonusConfig(),
+            today = LocalDate.now(ZoneOffset.UTC),
+        )
+    }
 
     /**
      * The message refusing a completion of [taskId] dated [completedAt] (null = now) by [by]

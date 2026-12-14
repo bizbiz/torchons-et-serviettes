@@ -32,6 +32,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import com.torchons.app.ui.common.ImeSnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.torchons.app.ui.common.PrimaryTopBar
 import com.torchons.app.ui.common.ReloadOnReconnect
@@ -54,7 +55,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.torchons.app.R
 import com.torchons.app.data.model.Completion
 import com.torchons.app.ui.home.CompletionButtons
+import com.torchons.app.ui.common.PointsInfoIcon
 import com.torchons.app.ui.home.rememberCompletionSelection
+import com.torchons.app.ui.home.sharedParticipantCount
 import com.torchons.app.ui.home.rememberDatePreview
 import com.torchons.app.ui.common.CelebrationCardContent
 import com.torchons.app.ui.common.CelebrationOverlay
@@ -197,43 +200,15 @@ fun TaskDetailScreen(
         )
     }
 
-    // v0.28 — Modaux "+ d'info" frequence / affinite, FrequencyVoteDialog
-    // et EffortVoteDialog ouverts depuis le bandeau ou les sous-textes.
-    VoteInfoDialogs(uiState, currentUserId, gamificationVisible, viewModel)
-    if (uiState.showAffinityInfo) {
-        val rows = uiState.ratings.mapNotNull { r ->
-            r.userId?.let {
-                com.torchons.app.ui.common.AffinityRatingRow(
-                    userId = it,
-                    displayName = r.displayName,
-                    affinity = r.affinity,
-                )
-            }
-        }
-        com.torchons.app.ui.common.AffinityInfoDialog(
-            ratings = rows,
-            currentUserId = currentUserId,
-            onEditMyAffinity = {
-                viewModel.dismissAffinityInfo()
-                viewModel.openRatingDialog(currentUserId)
-            },
-            onDismiss = { viewModel.dismissAffinityInfo() },
-        )
-    }
+    // The frequency's "+ d'info" and vote dialogs. Effort and affinity votes live on the
+    // full-screen page (EffortAffinityPage.kt), drawn over this screen at the end.
+    VoteInfoDialogs(uiState, currentUserId, viewModel)
     if (uiState.showFrequencyVoteDialog && uiState.frequencyVotes != null && uiState.task != null) {
         com.torchons.app.ui.common.FrequencyVoteDialog(
             header = com.torchons.app.ui.common.voteHeader(uiState.task!!),
             state = uiState.frequencyVotes!!,
             onSubmit = { req -> viewModel.submitFrequencyVote(req) },
             onDismiss = { viewModel.dismissFrequencyVoteDialog() },
-        )
-    }
-    if (uiState.showEffortVoteDialog && uiState.effortVotes != null && uiState.task != null) {
-        com.torchons.app.ui.common.EffortVoteDialog(
-            header = com.torchons.app.ui.common.voteHeader(uiState.task!!),
-            state = uiState.effortVotes!!,
-            onSubmit = { points -> viewModel.submitEffortVote(points) },
-            onDismiss = { viewModel.dismissEffortVoteDialog() },
         )
     }
 
@@ -356,7 +331,9 @@ fun TaskDetailScreen(
                 val datePreview = rememberDatePreview(task.id, selection) { iso, n ->
                     viewModel.fetchCompletionPreview(task.id, iso, n)
                 }
-                val selectedPreview = if (selection.dayOffset == 0) uiState.bonusPreview else datePreview
+                // datePreview is the server's or, offline, the phone's own; the one loaded with the
+                // page stands in at J-0 until it arrives.
+                val selectedPreview = datePreview ?: uiState.bonusPreview.takeIf { selection.dayOffset == 0 }
                 val missing = missingVotes(task, uiState, currentUserId)
 
                 PullToRefreshBox(
@@ -386,6 +363,15 @@ fun TaskDetailScreen(
                             stateColor = stateColor,
                             headline = headline,
                             preview = selectedPreview.takeIf { gamificationVisible },
+                            headlineInfo = selectedPreview.takeIf { gamificationVisible }?.let { shown ->
+                                {
+                                    PointsInfoIcon(
+                                        shown,
+                                        sharedParticipantCount(selection, members.size),
+                                        onSeeVotes = { viewModel.openVotesPage() },
+                                    )
+                                }
+                            },
                         )
                     }
 
@@ -463,6 +449,12 @@ fun TaskDetailScreen(
     androidx.compose.runtime.key(uiState.celebrationTrigger) {
         CelebrationOverlay(isCelebrating = uiState.isCelebrating)
     }
+        // « Effort & affinité »: a full-screen page over this one (system back closes it).
+        if (uiState.showVotesPage) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                EffortAffinityPage(uiState, currentUserId, gamificationVisible, viewModel)
+            }
+        }
     } // fin du Box outer (celebration overlay layer)
 }
 

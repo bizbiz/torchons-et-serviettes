@@ -1305,25 +1305,7 @@
     <string name="objectives_dialog_delete_title">Supprimer cet objectif&#160;?</string>
     <string name="objectives_dialog_delete_message_format">« %1$s » — cette action est définitive.</string>
 
-    <!-- AffinityInfoDialog (v0.28) -->
-    <string name="affinity_info_title">Affinité : comment ça marche&#160;?</string>
-    <string name="affinity_info_message">Ton affinité est ta préférence personnelle pour cette tâche (de 1 = je déteste à 10 = j\'adore). Elle sert à personnaliser TES suggestions, mais n\'influence pas celles des autres membres du foyer. Personne ne peut donc te demander de la revoter — c\'est ton ressenti.</string>
-    <string name="affinity_info_me_label">Toi</string>
-    <string name="affinity_info_button_edit_my">Modifier mon affinité</string>
-    <string name="affinity_info_not_rated">Pas encore noté</string>
-    <string name="affinity_info_row_format">%1$d/10 — %2$s</string>
-    <string name="affinity_label_hate">je déteste</string>
-    <string name="affinity_label_meh">bof</string>
-    <string name="affinity_label_neutral">neutre</string>
-    <string name="affinity_label_like">j\'aime bien</string>
-    <string name="affinity_label_love">j\'adore</string>
-
-    <!-- EffortInfoDialog (v0.29) -->
-    <string name="effort_info_title">Effort : comment ça marche&#160;?</string>
-    <string name="effort_info_message_gamif">L\'effort est le temps moyen que prend la tâche, voté par chaque membre du foyer. Il sert à calculer les points gagnés quand la tâche est validée — ces points alimentent le partage équitable (fair-share) entre vous et le retard global du foyer. Plus il y a de votes, plus l\'estimation est juste. Tu peux ajuster ton vote.</string>
-    <string name="effort_info_message_no_gamif">L\'effort est le temps moyen que prend la tâche, voté par chaque membre du foyer. Il sert à mieux estimer le temps requis et à prioriser entre tâches courtes et longues. Plus il y a de votes, plus l\'estimation est juste. Tu peux ajuster ton vote.</string>
-
-    <!-- Votes communs (Effort + Frequency Info) -->
+    <!-- Votes communs (page Effort & affinité, FrequencyInfoDialog) -->
     <string name="vote_info_me_label">Toi</string>
     <string name="vote_info_button_edit_my">Modifier mon vote</string>
     <string name="vote_info_button_ask_revote">Demander revote</string>
@@ -1406,6 +1388,52 @@
     <string name="solo_points_message_compare">Les points servent à comparer l\'investissement de chaque membre du foyer (fair-share).</string>
     <string name="solo_points_message_solo">Cette tâche n\'a qu\'un seul participant : il n\'y a personne avec qui comparer, donc elle ne rapporte pas de points.</string>
     <string name="solo_points_message_still_useful">La valider reste utile : ça remet le compteur de retard à zéro et ça garde l\'historique à jour. 👍</string>
+
+    <!-- PointsExplanationSheet — the ⓘ next to the countdown (home card, task page) -->
+    <string name="points_sheet_info_cd">Comment sont calculés les points&#160;?</string>
+    <string name="points_sheet_title">Les points de cette tâche</string>
+    <string name="points_sheet_task_points">Points de la tâche</string>
+    <string name="points_sheet_by_effort">selon son effort</string>
+    <string name="points_sheet_effort_info_cd">Qu\'est-ce que l\'effort&#160;?</string>
+    <string name="points_sheet_effort_title">L\'effort</string>
+    <string name="points_sheet_effort_text">L\'effort, c\'est le temps que prend la tâche. Chacun le vote, et la moyenne donne les points de la tâche.</string>
+    <string name="points_sheet_see_votes">Voir les votes</string>
+    <!-- Page « Effort & affinité » (EffortAffinityPage.kt) -->
+    <string name="effort_affinity_title">Effort &amp; affinité</string>
+    <string name="effort_affinity_effort_header">EFFORT · le temps que prend la tâche</string>
+    <string name="effort_affinity_affinity_header">AFFINITÉ · rien que pour toi</string>
+    <string name="effort_affinity_not_voted">pas encore voté</string>
+    <string name="effort_affinity_points_line">La tâche vaut %1$s</string>
+    <string name="effort_affinity_points_change">La tâche vaut %1$s → %2$s</string>
+    <string name="effort_affinity_affinity_hint">Plus tu l\'aimes, plus on te la propose. Ça ne change rien pour les autres.</string>
+    <string name="points_sheet_bonus_label">Bonus retard</string>
+    <string name="points_sheet_bonus_hint">faite bien après la date prévue</string>
+    <string name="points_sheet_malus_label">Malus avance</string>
+    <string name="points_sheet_malus_hint">faite bien avant la date prévue</string>
+    <plurals name="points_sheet_bonus_value">
+        <item quantity="one">+%d pt</item>
+        <item quantity="other">+%d pts</item>
+    </plurals>
+    <plurals name="points_sheet_malus_value">
+        <item quantity="one">−%d pt</item>
+        <item quantity="other">−%d pts</item>
+    </plurals>
+    <string name="points_sheet_total_label">Tu gagnes</string>
+    <plurals name="points_sheet_together_two">
+        <item quantity="one">À deux : %d pt chacun</item>
+        <item quantity="other">À deux : %d pts chacun</item>
+    </plurals>
+    <plurals name="points_sheet_together_three">
+        <item quantity="one">À trois : %d pt chacun</item>
+        <item quantity="other">À trois : %d pts chacun</item>
+    </plurals>
+    <!-- %1$d = number of people (4 or more), %2$d = points each -->
+    <plurals name="points_sheet_together_many">
+        <item quantity="one">À %1$d : %2$d pt chacun</item>
+        <item quantity="other">À %1$d : %2$d pts chacun</item>
+    </plurals>
+    <string name="points_sheet_rule">Faite trop tôt, une tâche rapporte moins ; faite en retard, un peu plus.</string>
+    <string name="points_sheet_first_time">Pas de bonus ni de malus la première fois.</string>
 
     <!-- InfoTooltip — TOLERANCE_INFO_TEXT -->
     <string name="tolerance_info_text">La tolérance ne change pas l\'état affiché d\'une tâche (vert / orange / rouge) ni le moment où elle passe en retard. Elle sert uniquement à prioriser le sélecteur « la plus urgente » sur la page d\'accueil :\n\n• STRICT : passe en premier dès qu\'elle est en retard.\n• NORMAL : proposée si aucune tâche stricte n\'est en retard.\n• SOUPLE : proposée en dernier, quand aucune autre n\'est en retard.\n\nPour qu\'une tâche devienne rouge plus tôt, raccourcis son intervalle de récurrence — pas sa tolérance.</string>

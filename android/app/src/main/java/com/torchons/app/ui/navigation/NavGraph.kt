@@ -61,7 +61,8 @@ object Routes {
     const val TASK_LIST = "task_list"
     const val STATS = "stats"
     const val SETTINGS = "settings"
-    const val TASK_DETAIL = "task_detail/{taskId}"
+    // `votes=true` opens the task page with its « Effort & affinité » page already open.
+    const val TASK_DETAIL = "task_detail/{taskId}?votes={votes}"
     const val TASK_CREATE = "task_create"
     const val TASK_EDIT = "task_edit/{taskId}"
     const val TASK_CLONE = "task_clone/{cloneFromId}"
@@ -90,7 +91,7 @@ object Routes {
      */
     const val INVITE_QR = "invite_qr/{addDevice}"
 
-    fun taskDetail(taskId: String) = "task_detail/$taskId"
+    fun taskDetail(taskId: String, openVotes: Boolean = false) = "task_detail/$taskId?votes=$openVotes"
     fun taskEdit(taskId: String) = "task_edit/$taskId"
     fun taskClone(cloneFromId: String) = "task_clone/$cloneFromId"
     fun inviteQr(addDevice: Boolean = false) = "invite_qr/$addDevice"
@@ -232,6 +233,9 @@ fun NavGraph(
                     onNavigateToTaskDetail = { taskId ->
                         navController.navigate(Routes.taskDetail(taskId))
                     },
+                    onNavigateToTaskVotes = { taskId ->
+                        navController.navigate(Routes.taskDetail(taskId, openVotes = true))
+                    },
                     onNavigateToCreateTask = {
                         navController.navigate(Routes.TASK_CREATE)
                     },
@@ -326,7 +330,13 @@ fun NavGraph(
         // Detail d'une tache
         composable(
             route = Routes.TASK_DETAIL,
-            arguments = listOf(navArgument("taskId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("taskId") { type = NavType.StringType },
+                navArgument("votes") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
         ) {
             TaskDetailScreen(
                 onBack = { navController.popBackStack() },
@@ -394,6 +404,7 @@ fun NavGraph(
 @Composable
 fun MainScreen(
     onNavigateToTaskDetail: (String) -> Unit,
+    onNavigateToTaskVotes: (String) -> Unit,
     onNavigateToCreateTask: () -> Unit,
     onNavigateToEditTask: (String) -> Unit,
     onNavigateToFoyerSettings: () -> Unit,
@@ -487,6 +498,7 @@ fun MainScreen(
                 composable(Routes.HOME) {
                     HomeScreen(
                         onTaskClick = onNavigateToTaskDetail,
+                        onSeeVotes = onNavigateToTaskVotes,
                         onEditTask = onNavigateToEditTask,
                         onNavigateToSettings = onNavigateToFoyerSettings,
                         onFoyerClick = onNavigateToFoyerSettings,
