@@ -16,17 +16,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.torchons.app.R
-import com.torchons.app.ui.common.CompletionDialog
+import com.torchons.app.core.today.handOffRecipients
 import com.torchons.app.ui.today.TodayActionDialogs
 import com.torchons.app.ui.today.TodayActionState
 import com.torchons.app.ui.today.todayCardState
-import com.torchons.app.ui.tasklist.TwoPersonTogetherDatePicker
 import com.torchons.app.util.TaskUrgencyCalculator
 
 /*
- * The task page's « Date + Qui » dialog and « ! » button (docs/plans/a-faire-aujourdhui.md).
- * They replaced « Déjà fait » / « Fait ensemble » and the two-member date picker on 2026-11-18;
- * kept out of TaskDetailScreen, which is at its size cap.
+ * The task page's « Confier » button (docs/plans/a-faire-aujourdhui.md), kept out of
+ * TaskDetailScreen, which is at its size cap. Since 2026-12-14 the page validates with the home
+ * card's two buttons (ui/home/CompletionButtons.kt): the « Date + Qui » dialog it used is gone.
  */
 
 /** The state dot and label of the task page: grey instead of green for a task without cadence. */
@@ -37,63 +36,9 @@ internal fun taskPageStateColor(
 ): Color = com.torchons.app.ui.common.taskStateColor(state, com.torchons.app.ui.common.hasNoCadence(rule))
 
 /**
- * « Date + Qui »: one completion for one member checked, a collective one for several.
- * [together] (the page's « Fait ensemble »): every assignee checked at opening, and in a
- * two-member household straight to the date for both, as before 2026-11-18.
- */
-@Composable
-internal fun TaskDetailCompletionDialog(
-    viewModel: TaskDetailViewModel,
-    currentUserId: String,
-    gamificationVisible: Boolean,
-    together: Boolean,
-    onDismiss: () -> Unit,
-) {
-    val uiState by viewModel.uiState.collectAsState()
-    val task = uiState.task ?: return
-    val memberIds = uiState.userNames.keys.toList()
-    if (together && memberIds.size == 2) {
-        TwoPersonTogetherDatePicker(
-            onConfirm = { isoDate -> viewModel.completeTaskCollective(memberIds, isoDate) },
-            onDismiss = onDismiss,
-        )
-        return
-    }
-    CompletionDialog(
-        initialParticipantIds = task.assignedToIds.ifEmpty { memberIds }.toSet().takeIf { together },
-        taskTitle = task.title,
-        allMembers = uiState.userNames.entries.map { it.key to it.value },
-        assignedMemberIds = task.assignedToIds.toSet(),
-        currentUserId = currentUserId,
-        onDismiss = onDismiss,
-        onConfirm = { participantIds, isoDate, preview ->
-            if (participantIds.size == 1) {
-                viewModel.completeTaskAtDate(
-                    isoDate = isoDate,
-                    completedBy = participantIds.first(),
-                    previewPoints = preview?.finalPoints,
-                    previewReason = preview?.reason,
-                )
-            } else {
-                viewModel.completeTaskCollective(
-                    participantUserIds = participantIds,
-                    isoDate = isoDate,
-                    previewPoints = preview?.finalPoints,
-                    previewReason = preview?.reason,
-                )
-            }
-            onDismiss()
-        },
-        previewProvider = { isoDate, numParticipants ->
-            viewModel.fetchCompletionPreview(task.id, isoDate, numParticipants)
-        },
-        gamificationVisible = gamificationVisible,
-    )
-}
-
-/**
- * The page's « ! »: grey « À faire aujourd'hui », or red with « Confiée à X » when handed.
- * Nothing when the household switched the feature off, or nobody else sees the task.
+ * « Confier à Loriane » (one other member: a tap hands it), « Confier à… » (several: a tap asks
+ * whom), red « Confiée à X » once handed. Nothing when the household switched the feature off,
+ * or nobody else sees the task.
  */
 @Composable
 internal fun TaskDetailTodayButton(
@@ -115,6 +60,11 @@ internal fun TaskDetailTodayButton(
         me = currentUserId,
         onHand = viewModel.today::hand,
     )
+    val recipients = handOffRecipients(task.assignedToIds, uiState.userNames.keys.toList(), currentUserId)
+    val label = state.line ?: when (recipients.size) {
+        1 -> stringResource(R.string.task_detail_hand_to_format, uiState.userNames[recipients.single()] ?: "?")
+        else -> stringResource(R.string.task_detail_hand_to_pick)
+    }
     OutlinedButton(
         onClick = {
             actions.onTaskTap(
@@ -134,6 +84,6 @@ internal fun TaskDetailTodayButton(
     ) {
         Text("!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.width(6.dp))
-        Text(state.line ?: stringResource(R.string.today_title), maxLines = 2)
+        Text(label, maxLines = 2)
     }
 }

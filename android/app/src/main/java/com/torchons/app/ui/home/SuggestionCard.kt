@@ -12,16 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,17 +25,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +41,6 @@ import com.torchons.app.ui.common.CelebrationCardContent
 import com.torchons.app.ui.common.SoloPointsInfoDialog
 import com.torchons.app.ui.common.rememberCelebration
 import com.torchons.app.ui.common.taskStateColor
-import com.torchons.app.util.CompletionDateLabels
 import com.torchons.app.util.TaskUrgencyCalculator
 
 // Moved out of HomeScreen on 2026-11-18 (file at its size cap). Also draws the red
@@ -230,37 +220,19 @@ internal fun SuggestionCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Completion controls state — declared before the points line
-            // because the predicted points follow the selected date. One
-            // selectedDate per card, shared by both buttons; keyed on taskId
-            // so it resets to "today / everyone" whenever the suggested task
-            // changes or the screen leaves composition.
-            val today = java.time.LocalDate.now()
-            var selectedDate by remember(suggestion.taskId) { mutableStateOf(today) }
-            // Defensive clamp if the app crossed midnight while in memory.
-            if (selectedDate.isAfter(today)) selectedDate = today
+            // because the predicted points follow the selected date. Keyed on
+            // taskId so it resets to "today / everyone" whenever the suggested
+            // task changes or the screen leaves composition.
             val memberIds = remember(members) { members.map { it.first } }
-            var selectedParticipantIds by remember(suggestion.taskId, memberIds) {
-                mutableStateOf(memberIds.toSet())
-            }
-            var showDatePicker by remember(suggestion.taskId) { mutableStateOf(false) }
-            var showParticipantsMenu by remember(suggestion.taskId) { mutableStateOf(false) }
-
-            val dayOffset = java.time.temporal.ChronoUnit.DAYS
-                .between(selectedDate, today).toInt()
-            val dayLabel = CompletionDateLabels.relativeDayLabel(urgencyRes, selectedDate, today)
+            val selection = rememberCompletionSelection(suggestion.taskId, memberIds)
+            val dayOffset = selection.dayOffset
 
             // Date-aware points preview: backdating changes bonus/malus, so
             // the points line must follow the selected date (a late bonus
             // disappears when the completion is dated back before the due
             // date). J-0 keeps the /suggestions prediction; null on fetch
             // failure (offline) falls back to it too.
-            var datePreview by remember(suggestion.taskId) {
-                mutableStateOf<com.torchons.app.data.model.CompletionPreview?>(null)
-            }
-            LaunchedEffect(suggestion.taskId, selectedDate) {
-                datePreview = if (dayOffset == 0) null
-                else previewProvider(CompletionDateLabels.toIsoNoonUtc(selectedDate), 1)
-            }
+            val datePreview = rememberDatePreview(suggestion.taskId, selection, previewProvider)
             // Best-known single-completion points for the current selection,
             // passed to the celebration so it can attribute exact points.
             val singlePreviewPoints = datePreview?.finalPoints
@@ -279,126 +251,14 @@ internal fun SuggestionCard(
                 SuggestionPointsLine(suggestion = suggestion, preview = datePreview)
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            // Left slot: -1 day arrow, becomes a calendar shortcut past 15
-            // days back. Right slot: +1 day arrow, calendar shortcut at J-0
-            // (there is never a future date to navigate to).
-            val atCalendarDepth = dayOffset >= MAX_ARROW_NAV_DAYS
-            val leftIcon =
-                if (atCalendarDepth) Icons.Default.CalendarMonth
-                else Icons.AutoMirrored.Filled.KeyboardArrowLeft
-            val leftCd = stringResource(
-                if (atCalendarDepth) R.string.home_date_open_calendar_cd
-                else R.string.home_date_prev_day_cd
+            CompletionButtons(
+                selection = selection,
+                members = members,
+                currentUserId = currentUserId,
+                onCompleteToday = { onCompleteToday(singlePreviewPoints, singlePreviewReason) },
+                onCompleteAtDate = { iso, by -> onCompleteAtDate(iso, by, singlePreviewPoints, singlePreviewReason) },
+                onCompleteCollective = onCompleteCollective,
             )
-            val onLeftSlot: () -> Unit = {
-                if (dayOffset >= MAX_ARROW_NAV_DAYS) showDatePicker = true
-                else selectedDate = selectedDate.minusDays(1)
-            }
-            val rightIcon =
-                if (dayOffset == 0) Icons.Default.CalendarMonth
-                else Icons.AutoMirrored.Filled.KeyboardArrowRight
-            val rightCd = stringResource(
-                if (dayOffset == 0) R.string.home_date_open_calendar_cd
-                else R.string.home_date_next_day_cd
-            )
-            val onRightSlot: () -> Unit = {
-                if (dayOffset == 0) showDatePicker = true
-                else selectedDate = selectedDate.plusDays(1)
-            }
-
-            // Button 1 — "Done <day>": immediate completion by me.
-            SegmentedCompletionButton(
-                centerLabel = stringResource(R.string.home_done_day_format, dayLabel),
-                leftIcon = leftIcon,
-                leftContentDescription = leftCd,
-                onLeftClick = onLeftSlot,
-                rightIcon = rightIcon,
-                rightContentDescription = rightCd,
-                onRightClick = onRightSlot,
-                onCenterClick = {
-                    if (dayOffset == 0) {
-                        onCompleteToday(singlePreviewPoints, singlePreviewReason)
-                    } else {
-                        onCompleteAtDate(
-                            CompletionDateLabels.toIsoNoonUtc(selectedDate),
-                            null,
-                            singlePreviewPoints,
-                            singlePreviewReason,
-                        )
-                    }
-                },
-                filled = true,
-            )
-
-            // Button 2 — "Together <day>" with participant chevron. Hidden
-            // for single-member households (no one to share with).
-            if (members.size >= 2) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val allSelected = selectedParticipantIds.size == memberIds.size
-                val centerLabel = when {
-                    allSelected -> stringResource(R.string.home_together_day_format, dayLabel)
-                    selectedParticipantIds.size == 1 -> stringResource(
-                        R.string.home_done_by_one_day_format,
-                        members.firstOrNull { it.first == selectedParticipantIds.first() }?.second.orEmpty(),
-                        dayLabel,
-                    )
-                    else -> pluralStringResource(
-                        R.plurals.home_done_by_people_day,
-                        selectedParticipantIds.size,
-                        selectedParticipantIds.size,
-                        dayLabel,
-                    )
-                }
-                SegmentedCompletionButton(
-                    centerLabel = centerLabel,
-                    leftIcon = leftIcon,
-                    leftContentDescription = leftCd,
-                    onLeftClick = onLeftSlot,
-                    rightIcon = rightIcon,
-                    rightContentDescription = rightCd,
-                    onRightClick = onRightSlot,
-                    onCenterClick = {
-                        val iso = CompletionDateLabels.toIsoNoonUtc(selectedDate)
-                        if (selectedParticipantIds.size == 1) {
-                            onCompleteAtDate(
-                                iso,
-                                selectedParticipantIds.first(),
-                                singlePreviewPoints,
-                                singlePreviewReason,
-                            )
-                        } else {
-                            // Collective: the server response corrects the
-                            // celebration with the exact per-participant split.
-                            onCompleteCollective(selectedParticipantIds.toList(), iso)
-                        }
-                    },
-                    filled = false,
-                    chevronContentDescription = stringResource(R.string.home_participants_chevron_cd),
-                    onChevronClick = if (members.size > 1) ({ showParticipantsMenu = true }) else null,
-                    chevronMenu = {
-                        ParticipantsMenu(
-                            expanded = showParticipantsMenu,
-                            members = members,
-                            currentUserId = currentUserId,
-                            selectedIds = selectedParticipantIds,
-                            onSelectionChange = { selectedParticipantIds = it },
-                            onDismiss = { showParticipantsMenu = false },
-                        )
-                    },
-                )
-            }
-
-            if (showDatePicker) {
-                PastOnlyDatePickerDialog(
-                    initialDate = selectedDate,
-                    onDateSelected = {
-                        selectedDate = it.coerceAtMost(today)
-                        showDatePicker = false
-                    },
-                    onDismiss = { showDatePicker = false },
-                )
-            }
         }
     }
 }

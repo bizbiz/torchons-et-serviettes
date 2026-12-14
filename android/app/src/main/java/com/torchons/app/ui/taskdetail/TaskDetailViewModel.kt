@@ -450,6 +450,16 @@ class TaskDetailViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(showEffortVoteDialog = false)
     }
 
+    /** The tolerance pencil (TaskDetailSummary.kt): offline-first, the cached task updates the page. */
+    fun updateTolerance(value: String) {
+        viewModelScope.launch {
+            val request = com.torchons.app.data.model.UpdateTaskRequest(tolerance = value)
+            taskRepository.updateTask(taskId, request).onFailure { e ->
+                _uiState.value = _uiState.value.copy(error = UserErrors.from(appContext, e))
+            }
+        }
+    }
+
     /** Soumet le vote de frequence (depuis FrequencyVoteDialog ouvert via "+ d'info"). */
     fun submitFrequencyVote(request: com.torchons.app.data.model.FrequencyRequest) {
         viewModelScope.launch {

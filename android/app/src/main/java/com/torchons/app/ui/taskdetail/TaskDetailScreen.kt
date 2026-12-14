@@ -1,6 +1,5 @@
 package com.torchons.app.ui.taskdetail
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,21 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.QuestionMark
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -35,15 +22,11 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
@@ -54,42 +37,29 @@ import com.torchons.app.ui.common.PrimaryTopBar
 import com.torchons.app.ui.common.ReloadOnReconnect
 import com.torchons.app.ui.common.showUserError
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.text.ClickableText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.torchons.app.R
 import com.torchons.app.data.model.Completion
-import com.torchons.app.data.model.RecurrenceTypes
-import com.torchons.app.data.model.TaskHistoryEvent
-import com.torchons.app.data.model.TaskHistoryEventType
+import com.torchons.app.ui.home.CompletionButtons
+import com.torchons.app.ui.home.rememberCompletionSelection
+import com.torchons.app.ui.home.rememberDatePreview
 import com.torchons.app.ui.common.CelebrationCardContent
 import com.torchons.app.ui.common.CelebrationOverlay
 import com.torchons.app.ui.today.rememberTodayActionState
 import com.torchons.app.ui.common.RatingDialog
-import com.torchons.app.ui.common.Modules
-import com.torchons.app.ui.common.moduleEnabled
 import com.torchons.app.ui.common.rememberCelebration
 import com.torchons.app.ui.user.UserProfileDialog
 import com.torchons.app.ui.user.UserProfileRequest
@@ -126,15 +96,8 @@ fun TaskDetailScreen(
         )
     }
 
-    // « Date + Qui » and « ! » (TaskDetailTodayAndWho.kt, docs/plans/a-faire-aujourdhui.md).
-    // null = closed; false = « Déjà fait » (me alone checked); true = « Fait ensemble ».
-    var completionTogether by remember { mutableStateOf<Boolean?>(null) }
+    // « Confier » (TaskDetailTodayAndWho.kt, docs/plans/a-faire-aujourdhui.md).
     val todayActions = rememberTodayActionState()
-    completionTogether?.let { together ->
-        TaskDetailCompletionDialog(viewModel, currentUserId.orEmpty(), gamificationVisible, together) {
-            completionTogether = null
-        }
-    }
 
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -368,6 +331,8 @@ fun TaskDetailScreen(
                     TaskUrgencyCalculator.State.ORANGE -> stringResource(R.string.task_detail_state_orange)
                     TaskUrgencyCalculator.State.RED -> stringResource(R.string.task_detail_state_red)
                 }
+                // « En retard de 1 semaine et demie » says the state already: one line, not two.
+                val headline = uiState.countdownLabel.replaceFirstChar { it.uppercase() }.ifEmpty { stateLabel }
 
                 val assignedIds = task.assignedToIds.toSet()
                 val assignedNames = task.assignedToIds
@@ -382,6 +347,17 @@ fun TaskDetailScreen(
                     assignedNames.size == 1 -> stringResource(R.string.task_detail_assigned_one_format, assignedNames.single())
                     else -> stringResource(R.string.task_detail_assigned_many_format, assignedNames.joinToString(", "))
                 }
+
+                // The home card's two buttons (CompletionButtons.kt), among the task's assignees.
+                val members = uiState.userNames.entries
+                    .filter { assignedIds.isEmpty() || it.key in assignedIds }
+                    .map { it.key to it.value }
+                val selection = rememberCompletionSelection(task.id, members.map { it.first })
+                val datePreview = rememberDatePreview(task.id, selection) { iso, n ->
+                    viewModel.fetchCompletionPreview(task.id, iso, n)
+                }
+                val selectedPreview = if (selection.dayOffset == 0) uiState.bonusPreview else datePreview
+                val missing = missingVotes(task, uiState, currentUserId)
 
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
@@ -401,304 +377,32 @@ fun TaskDetailScreen(
                     // cote backend : seuls ces users voient les prompts d'affinite
                     // et peuvent voter (cf _ensure_user_assigned).
                     if (assignedLabel != null) {
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = assignedLabel,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                            }
-                        }
+                        item { AssignedBanner(assignedLabel) }
                     }
 
-                    // Section etat d'urgence (couleur + countdown)
+                    // State + the points of the selected day (they follow ‹ on the buttons).
                     item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(stateColor)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stateLabel,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = stateColor
-                                    )
-                                }
-                                // Pastille bonus/malus a cote du label urgence
-                                uiState.bonusPreview?.takeIf { gamificationVisible }?.let { preview ->
-                                    if (preview.reason == "BONUS_RETARD") {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = stringResource(R.string.task_detail_bonus_format, (preview.multiplier * 100 - 100).toInt()),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = Color(0xFF2E7D32),
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            // TODO : tooltip "i" avec explication seuils
-                                        }
-                                    } else if (preview.reason == "MALUS_AVANCE") {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = stringResource(R.string.task_detail_malus_format, (100 - preview.multiplier * 100).toInt()),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = Color(0xFFEF6C00),
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                        }
-                                    }
-                                }
-                                if (uiState.countdownLabel.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = uiState.countdownLabel,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
+                        TaskStateCard(
+                            stateColor = stateColor,
+                            headline = headline,
+                            preview = selectedPreview.takeIf { gamificationVisible },
+                        )
                     }
 
                     // v0.28 — Bandeau "Tu n'as pas vote" (decisions design review Q8).
                     // Visible si user assigne ET au moins un des 3 votes manque.
                     // Click ouvre RatingDialog (skip auto les sliders deja votes).
-                    val rule = task.recurrenceRule
-                    val isVotableType = RecurrenceTypes.isVotable(rule)
-                    val freqMissing = isVotableType && uiState.frequencyVotes?.myDaysPerMonth == null
-                    val myRow = uiState.ratings.firstOrNull { it.userId == currentUserId }
-                    val affMissing = myRow?.affinity == null
-                    val effortMissing = uiState.effortVotes?.myPoints == null
-                    val anyMissing = freqMissing || affMissing || effortMissing
-                    val canVoteHere = currentUserId != null && currentUserId in assignedIds && uiState.task?.isActive == true
-                    if (anyMissing && canVoteHere) {
-                        item {
-                            val missingFreq = stringResource(R.string.task_detail_missing_frequency)
-                            val missingAff = stringResource(R.string.task_detail_missing_affinity)
-                            val missingEff = stringResource(R.string.task_detail_missing_effort)
-                            val missing = buildList {
-                                if (freqMissing) add(missingFreq)
-                                if (affMissing) add(missingAff)
-                                if (effortMissing) add(missingEff)
-                            }
-                            val touchLabel = pluralStringResource(R.plurals.task_detail_no_vote_touch, missing.size.coerceAtLeast(1))
-                            val label = if (missing.size == 1)
-                                stringResource(R.string.task_detail_no_vote_one_format, missing[0])
-                            else stringResource(R.string.task_detail_no_vote_many)
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.openRatingDialog(currentUserId) },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.QuestionMark,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                        Text(
-                                            text = touchLabel,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    val canVoteHere = currentUserId != null && isCurrentUserAssigned && task.isActive
+                    if (missing.isNotEmpty() && canVoteHere) {
+                        item { MissingVotesBanner(missing) { viewModel.openRatingDialog(currentUserId) } }
                     }
 
-                    // Section informations
                     item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                // Description
-                                if (!task.description.isNullOrBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.task_detail_section_description),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = task.description,
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    HorizontalDivider()
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                // Piece (read-only — l'edition se fait via le crayon top-bar)
-                                if (uiState.room != null) {
-                                    Text(
-                                        text = stringResource(R.string.task_detail_section_room),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    val r = uiState.room!!
-                                    val label = if (!r.emoji.isNullOrBlank()) "${r.emoji} ${r.name}" else r.name
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    HorizontalDivider()
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                // Effort & Affinite par user (TaskRatingsSection.kt).
-                                // Affinity and effort ratings are core: no module condition.
-                                TaskRatingsSection(uiState, isCurrentUserAssigned, currentUserId, viewModel)
-
-                                // Recurrence
-                                if (task.recurrenceRule != null) {
-                                    Text(
-                                        text = stringResource(R.string.task_detail_section_frequency),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = formatRecurrence(task.recurrenceRule, task.inferredIntervalDays),
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    // v0.28 — sous-texte adaptatif des votes + lien "+ d'info".
-                                    val freqVotes = uiState.frequencyVotes
-                                    val isVotableRule = RecurrenceTypes.isVotable(task.recurrenceRule)
-                                    if (freqVotes != null && isVotableRule) {
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        val youPronoun = stringResource(R.string.proposition_receiver_you_suffix).trim().trimStart('(').trimEnd(')')
-                                        val voterNames = buildList<String> {
-                                            if (freqVotes.myDaysPerMonth != null) add(youPronoun)
-                                            addAll(freqVotes.others.map { it.displayName })
-                                        }
-                                        val nonVoterNames = task.assignedToIds
-                                            .filterNot { it == currentUserId && freqVotes.myDaysPerMonth != null }
-                                            .filterNot { uid -> freqVotes.others.any { it.userId == uid } }
-                                            .map { uid ->
-                                                if (uid == currentUserId) youPronoun
-                                                else (uiState.userNames[uid] ?: "?")
-                                            }
-                                        val summary = when {
-                                            voterNames.size == 1 -> stringResource(R.string.task_detail_freq_vote_one_format, voterNames[0])
-                                            voterNames.size > 1 -> stringResource(R.string.task_detail_freq_vote_many_format, joinFr(voterNames))
-                                            else -> stringResource(R.string.task_detail_freq_no_vote)
-                                        }
-                                        val nonVoteSuffix = if (nonVoterNames.isNotEmpty()) {
-                                            val phrase = if (nonVoterNames.singleOrNull() == youPronoun) {
-                                                stringResource(R.string.task_detail_freq_you_not_voted)
-                                            } else pluralStringResource(
-                                                R.plurals.task_detail_freq_no_voters_format,
-                                                nonVoterNames.size,
-                                                joinFr(nonVoterNames),
-                                            )
-                                            stringResource(R.string.task_detail_no_voters_suffix_format, phrase)
-                                        } else ""
-                                        val moreInfoFreq = stringResource(R.string.task_detail_more_info_link)
-                                        val sublineFreq = stringResource(R.string.task_detail_freq_subline_format, summary, nonVoteSuffix)
-                                        androidx.compose.foundation.text.ClickableText(
-                                            text = androidx.compose.ui.text.buildAnnotatedString {
-                                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                                    append(sublineFreq)
-                                                }
-                                                withStyle(SpanStyle(
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    textDecoration = TextDecoration.Underline,
-                                                )) {
-                                                    append(moreInfoFreq)
-                                                }
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            onClick = { viewModel.openFrequencyInfo() },
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    HorizontalDivider()
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                // Tolerance au retard
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = stringResource(R.string.task_detail_section_tolerance),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    com.torchons.app.ui.common.InfoTooltip(
-                                        title = stringResource(R.string.task_detail_tolerance_help_title),
-                                        description = com.torchons.app.ui.common.toleranceInfoText(),
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = formatTolerance(task.tolerance),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            }
-                        }
+                        TaskInfoCard(task, uiState, currentUserId, isCurrentUserAssigned, viewModel, onEdit)
                     }
 
-                    // Bouton completer (ou celebration si la tache vient
-                    // d'etre validee — confetti gere au niveau du Box parent).
-                    // 3 actions en colonne : Fait (principal) + Deja fait +
-                    // Fait ensemble (secondaires).
+                    // Completion buttons (or the celebration right after a validation — the
+                    // confetti lives in the outer Box), then « Confier ».
                     item {
                         if (uiState.isCelebrating) {
                             val celebration = rememberCelebration(uiState.celebrationTrigger)
@@ -720,55 +424,18 @@ fun TaskDetailScreen(
                             }
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = { viewModel.completeTask() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(56.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = TaskUrgencyCalculator.VERT
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.task_detail_mark_done),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                // Secondaires « Deja fait » (Date + Qui) + « Fait ensemble », puis le « ! »
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = { completionTogether = false },
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.CalendarMonth,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
+                                CompletionButtons(
+                                    selection = selection,
+                                    members = members,
+                                    currentUserId = currentUserId.orEmpty(),
+                                    onCompleteToday = { viewModel.completeTask() },
+                                    onCompleteAtDate = { iso, by ->
+                                        viewModel.completeTaskAtDate(
+                                            iso, by, datePreview?.finalPoints, datePreview?.reason,
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(stringResource(R.string.suggestion_action_already_done))
-                                    }
-                                    if (uiState.task?.assignedToIds?.size != 1) OutlinedButton( // not for a solo task
-                                        onClick = { completionTogether = true },
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Groups,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(stringResource(R.string.suggestion_action_together))
-                                    }
-                                }
+                                    },
+                                    onCompleteCollective = { ids, iso -> viewModel.completeTaskCollective(ids, iso) },
+                                )
                                 TaskDetailTodayButton(
                                     viewModel, currentUserId.orEmpty(), todayActions, Modifier.fillMaxWidth(),
                                 )
@@ -821,23 +488,5 @@ internal fun formatDateTime(isoDateTime: String): String {
         localDateTime.format(formatter)
     } catch (e: Exception) {
         isoDateTime
-    }
-}
-
-/** Joint une liste de noms en francais : "A, B & C". */
-private fun joinFr(names: List<String>): String = when {
-    names.isEmpty() -> ""
-    names.size == 1 -> names[0]
-    else -> names.dropLast(1).joinToString(", ") + " & " + names.last()
-}
-
-/** Formate la tolerance en texte lisible. */
-@Composable
-private fun formatTolerance(tolerance: String): String {
-    return when (tolerance) {
-        "STRICT" -> stringResource(R.string.task_tolerance_strict)
-        "NORMAL" -> stringResource(R.string.task_tolerance_normal)
-        "SOUPLE" -> stringResource(R.string.task_tolerance_souple)
-        else -> tolerance
     }
 }
