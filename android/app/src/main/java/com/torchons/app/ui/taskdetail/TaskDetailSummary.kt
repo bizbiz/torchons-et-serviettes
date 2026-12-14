@@ -169,23 +169,7 @@ internal fun TaskInfoCard(
             SectionDivider()
 
             if (task.recurrenceRule != null) {
-                val votable = RecurrenceTypes.isVotable(task.recurrenceRule)
-                SectionHeader(
-                    title = stringResource(R.string.task_detail_section_frequency),
-                    onInfo = if (votable && uiState.frequencyVotes != null) {
-                        { viewModel.openFrequencyInfo() }
-                    } else null,
-                    infoText = stringResource(R.string.help_task_detail_4_text),
-                    onEdit = when {
-                        votable && isCurrentUserAssigned -> ({ viewModel.openFrequencyVoteDialog() })
-                        votable -> null
-                        else -> ({ onEdit(task.id) })
-                    },
-                )
-                Text(
-                    text = formatRecurrence(task.recurrenceRule, task.inferredIntervalDays),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                FrequencySection(task, uiState, isCurrentUserAssigned, viewModel, onEdit)
                 SectionDivider()
             }
 
@@ -204,6 +188,35 @@ internal fun TaskInfoCard(
             onDismiss = { editingTolerance = false },
         )
     }
+}
+
+/**
+ * « Tous les 1 semaine »: the ⓘ shows who voted what; the pencil votes on a votable rule and
+ * opens the edit page otherwise (calendar, one-off rules have no vote).
+ */
+@Composable
+private fun FrequencySection(
+    task: Task,
+    uiState: TaskDetailUiState,
+    isCurrentUserAssigned: Boolean,
+    viewModel: TaskDetailViewModel,
+    onEdit: (String) -> Unit,
+) {
+    val rule = task.recurrenceRule ?: return
+    val votable = RecurrenceTypes.isVotable(rule)
+    SectionHeader(
+        title = stringResource(R.string.task_detail_section_frequency),
+        onInfo = if (votable && uiState.frequencyVotes != null) {
+            { viewModel.openFrequencyInfo() }
+        } else null,
+        infoText = stringResource(R.string.help_task_detail_4_text),
+        onEdit = when {
+            votable && isCurrentUserAssigned -> ({ viewModel.openFrequencyVoteDialog() })
+            votable -> null
+            else -> ({ onEdit(task.id) })
+        },
+    )
+    Text(text = formatRecurrence(rule, task.inferredIntervalDays), style = MaterialTheme.typography.bodyLarge)
 }
 
 /** « ⏱ 10 min    ♥ Mon affinité 4/10 »: the household's effort and my own affinity only. */

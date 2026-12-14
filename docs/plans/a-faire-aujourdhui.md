@@ -40,7 +40,10 @@ Trois boutons, de gauche à droite :
 2. **« ! »** (remplace « ensemble ») : confier, ou annuler.
 3. **Fait par moi** (coche verte), inchangé.
 
-Le « ! » existe aussi sur l'écran de détail. Pas sur les cartes de l'accueil.
+Le « ! » existe aussi sur l'écran de détail. Pas sur les cartes de l'accueil. Depuis le
+14/12/2026, l'écran de détail le nomme « Confier à X » (un seul destinataire possible) ou
+« Confier à… » (plusieurs), et valide avec les deux boutons de l'accueil
+(`ui/home/CompletionButtons.kt`), plus avec « Date + Qui ».
 
 ### À qui on confie
 

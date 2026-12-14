@@ -157,20 +157,20 @@ Tes appareils connectés, ton code de récupération : ils valent pour tous tes 
 Tout le foyer, ou seulement certains membres.
 
 **Effort et affinité** `[toujours]`
-Chacun vote, l'app fait la moyenne. L'effort compte pour les points, l'affinité pour te
-proposer ce que tu aimes. Les « + d'info » donnent le détail.
+Le temps que prend la tâche (la moyenne des votes, elle fait les points) et ton affinité (pour
+te proposer ce que tu aimes). Le ⓘ montre les votes de chacun, le crayon change le tien.
 
 **Fréquence** `[toujours]`
-Tous les combien la tâche revient. Chacun peut voter, et le « + d'info » donne le détail.
+Tous les combien la tâche revient. Chacun peut voter : le ⓘ montre les votes, le crayon le tien.
 
 **Tolérance** `[toujours]`
 Elle ne change pas le moment où la tâche passe en retard : elle sert seulement à départager les
 tâches en retard pour choisir « La plus urgente ».
 
 **Faire la tâche** `[plusieurs membres]`
-« Marquer comme fait », « Déjà fait » pour un autre jour ou une autre personne, « Ensemble »
-pour une tâche faite à plusieurs, et le « ! » pour la confier.
-`[seul au foyer]`, à la place : « Marquer comme fait », et « Déjà fait » pour un autre jour.
+Les boutons de l'accueil : « Fait aujourd'hui » par toi, ‹ pour reculer d'un jour, « Ensemble »
+et son ▾ pour dire qui l'a faite, et « Confier » pour la donner à un autre aujourd'hui.
+`[seul au foyer]` : « Fait aujourd'hui » par toi, ‹ pour reculer d'un jour, ou le calendrier.
 
 **Historique** `[toujours]`
 Qui l'a faite et quand, et ce qui a changé. Tu peux corriger ou supprimer une validation.
@@ -404,20 +404,20 @@ Up to date, due soon, or overdue, and how long until it comes back.
 The whole household, or only some members.
 
 **Effort and affinity** `[always]`
-Everyone votes, the app takes the average. Effort counts for points, affinity for suggesting
-what you like. The "more info" links give the details.
+How long the task takes (the average of the votes, it makes the points) and your affinity (to
+suggest what you like). The ⓘ shows everyone's votes, the pencil changes yours.
 
 **Frequency** `[always]`
-How often the task comes back. Everyone can vote, and "more info" gives the details.
+How often the task comes back. Everyone can vote: the ⓘ shows the votes, the pencil yours.
 
 **Tolerance** `[always]`
 It does not change when the task becomes overdue: it only ranks overdue tasks to pick the "Most
 urgent" one.
 
 **Doing the task** `[several members]`
-"Mark as done", "Already done" for another day or another person, "Together" for a task done by
-several people, and the "!" to hand it out.
-`[alone in the household]`, instead: "Mark as done", and "Already done" for another day.
+The home screen buttons: "Done today" by you, ‹ to go back a day, "Together" and its ▾ to say
+who did it, and "Hand to" to give it to someone else for today.
+`[alone in the household]`: "Done today" by you, ‹ to go back a day, or the calendar.
 
 **History** `[always]`
 Who did it and when, and what changed. You can correct or delete a completion.
