@@ -293,6 +293,7 @@ fun TaskListScreen(
                     onClear = viewModel::clearContextFilter,
                     onToggle = viewModel::toggleContextFilter,
                     onSearch = viewModel::openSearchBar,
+                    memberCount = users.size,
                 )
             }
 

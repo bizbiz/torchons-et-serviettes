@@ -380,6 +380,7 @@ fun HomeScreen(
                 Toast.makeText(toastContext, R.string.home_rate_needs_network, Toast.LENGTH_SHORT).show()
             },
             onSeeFoyer = onFoyerClick,
+            memberCount = uiState.fairShare.distinctBy { it.userId }.size,
         )
 
         // « À faire aujourd'hui »: the red stack, one card at a time, on top (HomeTodayStack.kt).

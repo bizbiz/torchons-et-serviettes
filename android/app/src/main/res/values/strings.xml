@@ -1796,6 +1796,8 @@
     <string name="help_task_list_2_text">Les puces du haut filtrent par contexte (cuisine, chat, jardin…), tu peux en cocher plusieurs. La loupe cherche dans toutes les tâches, à jour comprises.</string>
     <string name="help_task_list_3_title">Les trois boutons d\'une tâche</string>
     <string name="help_task_list_3_text">Le calendrier : elle a été faite un autre jour, par quelqu\'un d\'autre, ou à plusieurs. Le « ! » : tu la confies pour aujourd\'hui. La coche : fait par moi, maintenant.</string>
+    <string name="help_task_list_3_solo_title">Les deux boutons d\'une tâche</string>
+    <string name="help_task_list_3_solo_text">Le calendrier : elle a été faite un autre jour. La coche : fait par moi, maintenant.</string>
     <string name="help_task_list_4_title">Confier une tâche</string>
     <string name="help_task_list_4_text">Le « ! » l\'envoie en rouge en haut de l\'accueil des autres membres qui la voient, avec des rappels à 12 h, 16 h et 20 h, jusqu\'à ce que quelqu\'un la fasse. Retouche le « ! » pour annuler.</string>
     <string name="help_task_list_5_title">« Pas à la maison »</string>
@@ -1860,6 +1862,7 @@
     <string name="help_task_detail_5_text">Elle ne change pas le moment où la tâche passe en retard : elle sert seulement à départager les tâches en retard pour choisir « La plus urgente ».</string>
     <string name="help_task_detail_6_title">Faire la tâche</string>
     <string name="help_task_detail_6_text">« Marquer comme fait », « Déjà fait » pour un autre jour ou une autre personne, « Ensemble » pour une tâche faite à plusieurs, et le « ! » pour la confier.</string>
+    <string name="help_task_detail_6_solo_text">« Marquer comme fait », et « Déjà fait » pour un autre jour.</string>
     <string name="help_task_detail_7_title">Historique</string>
     <string name="help_task_detail_7_text">Qui l\'a faite et quand, et ce qui a changé. Tu peux corriger ou supprimer une validation.</string>
     <string name="help_task_detail_8_title">En haut</string>

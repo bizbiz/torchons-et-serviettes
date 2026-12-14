@@ -1782,6 +1782,8 @@
     <string name="help_task_list_2_text">The chips at the top filter by context (kitchen, cat, garden…), and you can tick several. The magnifier searches all tasks, up-to-date ones included.</string>
     <string name="help_task_list_3_title">A task\'s three buttons</string>
     <string name="help_task_list_3_text">The calendar: it was done on another day, by someone else, or by several people. The \"!\": you hand it out for today. The tick: done by me, now.</string>
+    <string name="help_task_list_3_solo_title">A task\'s two buttons</string>
+    <string name="help_task_list_3_solo_text">The calendar: it was done on another day. The tick: done by me, now.</string>
     <string name="help_task_list_4_title">Handing out a task</string>
     <string name="help_task_list_4_text">The \"!\" sends it in red to the top of the home screen of the other members who can see it, with reminders at 12:00, 16:00 and 20:00, until someone does it. Tap the \"!\" again to cancel.</string>
     <string name="help_task_list_5_title">\"Away from home\"</string>
@@ -1846,6 +1848,7 @@
     <string name="help_task_detail_5_text">It does not change when the task becomes overdue: it only ranks overdue tasks to pick the \"Most urgent\" one.</string>
     <string name="help_task_detail_6_title">Doing the task</string>
     <string name="help_task_detail_6_text">\"Mark as done\", \"Already done\" for another day or another person, \"Together\" for a task done by several people, and the \"!\" to hand it out.</string>
+    <string name="help_task_detail_6_solo_text">\"Mark as done\", and \"Already done\" for another day.</string>
     <string name="help_task_detail_7_title">History</string>
     <string name="help_task_detail_7_text">Who did it and when, and what changed. You can correct or delete a completion.</string>
     <string name="help_task_detail_8_title">At the top</string>

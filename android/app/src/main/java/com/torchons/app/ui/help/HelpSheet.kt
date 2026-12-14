@@ -40,9 +40,17 @@ import com.torchons.app.ui.common.moduleEnabled
  * tap, and nothing remembers that it was seen. Content: HelpContent.kt.
  */
 
-/** The "?" button. [tint] is the icon colour; the default follows the surrounding content colour. */
+/**
+ * The "?" button. [tint] is the icon colour; the default follows the surrounding content colour.
+ * [memberCount] is the household's size, for the sections that depend on it (null or 0: unknown).
+ */
 @Composable
-internal fun HelpButton(screen: HelpScreen, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+internal fun HelpButton(
+    screen: HelpScreen,
+    memberCount: Int? = null,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = modifier) {
         Icon(
@@ -51,7 +59,7 @@ internal fun HelpButton(screen: HelpScreen, modifier: Modifier = Modifier, tint:
             tint = tint,
         )
     }
-    if (open) HelpSheet(screen, onDismiss = { open = false })
+    if (open) HelpSheet(screen, memberCount, onDismiss = { open = false })
 }
 
 /**
@@ -59,25 +67,28 @@ internal fun HelpButton(screen: HelpScreen, modifier: Modifier = Modifier, tint:
  * order, so the composable calls stay stable whatever the household's modules are.
  */
 @Composable
-private fun visibleSections(screen: HelpScreen): List<HelpSection> {
+private fun visibleSections(screen: HelpScreen, memberCount: Int?): List<HelpSection> {
     val keys = screen.sections.mapNotNull { (it.condition as? HelpCondition.Module)?.key }.distinct()
     val modules = keys.associateWith { moduleEnabled(it) }
     val motivationOn = moduleEnabled(Modules.MOTIVATION)
     val pointsShown = gamificationVisible()
+    val alone = memberCount == 1
     return screen.sections.filter {
         when (val c = it.condition) {
             HelpCondition.Always -> true
             is HelpCondition.Module -> modules[c.key] == true
             HelpCondition.Gamification -> pointsShown
             HelpCondition.MotivationModule -> motivationOn
+            HelpCondition.SeveralMembers -> !alone
+            HelpCondition.AloneInHousehold -> alone
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HelpSheet(screen: HelpScreen, onDismiss: () -> Unit) {
-    val sections = visibleSections(screen)
+private fun HelpSheet(screen: HelpScreen, memberCount: Int?, onDismiss: () -> Unit) {
+    val sections = visibleSections(screen, memberCount)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),

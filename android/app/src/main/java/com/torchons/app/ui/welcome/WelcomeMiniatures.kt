@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.torchons.app.R
+import com.torchons.app.ui.common.Modules
+import com.torchons.app.ui.common.gamificationVisible
+import com.torchons.app.ui.common.moduleEnabled
 import com.torchons.app.ui.navigation.Routes
 import com.torchons.app.ui.navigation.bottomNavItems
 
@@ -169,11 +172,16 @@ private fun Pointed(content: @Composable () -> Unit) {
     }
 }
 
-/** The bottom bar, same items and icons as NavGraph, [selected] tab marked. */
+/**
+ * The bottom bar, same items and icons as NavGraph, [selected] tab marked. Stats is dropped by the
+ * same rule as the real bar (statistics module or points shown): a new household has neither.
+ */
 @Composable
 private fun MiniNavBar(selected: String) {
+    val statsTabVisible = moduleEnabled(Modules.STATISTICS) || gamificationVisible()
+    val items = if (statsTabVisible) bottomNavItems else bottomNavItems.filter { it.route != Routes.STATS }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-        bottomNavItems.forEach { item ->
+        items.forEach { item ->
             val on = item.route == selected
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(

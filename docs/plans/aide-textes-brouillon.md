@@ -4,9 +4,9 @@ Brouillon du 19/11/2026 pour `aide-et-bienvenue.md`, relu et validé par Quentin
 version anglaise suit le français, en fin de fichier : c'est la source des futures chaînes
 `values-en/strings.xml`.
 
-Entre crochets, la condition d'affichage de la section : `[toujours]`, ou la clé du module qui
-doit être allumé. Une section suit la même condition que le bloc qu'elle décrit dans l'écran.
-« À faire aujourd'hui » passe dans le noyau : ses sections sont `[toujours]`.
+Entre crochets, la condition d'affichage : `[toujours]`, la clé d'un module allumé, ou
+`[plusieurs membres]` / `[seul au foyer]`. Une section suit le bloc qu'elle décrit dans l'écran.
+« À faire aujourd'hui » est au noyau ; le « ! » veut quelqu'un à qui confier, d'où `[plusieurs …]`.
 
 ---
 
@@ -24,7 +24,7 @@ fait sentir.
 La coche verte veut dire « fait par moi, maintenant ». Le calendrier sert si elle a été faite un
 autre jour, par quelqu'un d'autre, ou à plusieurs. La croix la passe : elle reviendra plus tard.
 
-**À faire aujourd'hui** `[toujours]`
+**À faire aujourd'hui** `[plusieurs membres]`
 Quand quelqu'un te confie une tâche, elle s'affiche en rouge tout en haut, jusqu'à ce que
 quelqu'un la fasse. Toi aussi tu peux en confier, avec le « ! » d'une tâche dans la liste.
 
@@ -53,11 +53,13 @@ jour sont cachées : le bouton tout en bas les affiche.
 Les puces du haut filtrent par contexte (cuisine, chat, jardin…), tu peux en cocher plusieurs.
 La loupe cherche dans toutes les tâches, à jour comprises.
 
-**Les trois boutons d'une tâche** `[toujours]`
+**Les trois boutons d'une tâche** `[plusieurs membres]`
 Le calendrier : elle a été faite un autre jour, par quelqu'un d'autre, ou à plusieurs. Le « ! » :
 tu la confies pour aujourd'hui. La coche : fait par moi, maintenant.
+`[seul au foyer]`, à la place : **Les deux boutons d'une tâche** — Le calendrier : elle a été
+faite un autre jour. La coche : fait par moi, maintenant.
 
-**Confier une tâche** `[toujours]`
+**Confier une tâche** `[plusieurs membres]`
 Le « ! » l'envoie en rouge en haut de l'accueil des autres membres qui la voient, avec des
 rappels à 12 h, 16 h et 20 h, jusqu'à ce que quelqu'un la fasse. Retouche le « ! » pour annuler.
 
@@ -165,9 +167,10 @@ Tous les combien la tâche revient. Chacun peut voter, et le « + d'info » donn
 Elle ne change pas le moment où la tâche passe en retard : elle sert seulement à départager les
 tâches en retard pour choisir « La plus urgente ».
 
-**Faire la tâche** `[toujours]`
+**Faire la tâche** `[plusieurs membres]`
 « Marquer comme fait », « Déjà fait » pour un autre jour ou une autre personne, « Ensemble »
 pour une tâche faite à plusieurs, et le « ! » pour la confier.
+`[seul au foyer]`, à la place : « Marquer comme fait », et « Déjà fait » pour un autre jour.
 
 **Historique** `[toujours]`
 Qui l'a faite et quand, et ce qui a changé. Tu peux corriger ou supprimer une validation.
@@ -269,7 +272,7 @@ The tasks the app suggests right now, three at most. Do one and the next one com
 The green tick means "done by me, now". The calendar is for when it was done on another day, by
 someone else, or by several people. The cross skips it: it will come back later.
 
-**To do today** `[always]`
+**To do today** `[several members]`
 When someone hands you a task, it shows in red at the very top until someone does it. You can
 hand out tasks too, with the "!" on a task in the list.
 
@@ -298,11 +301,13 @@ are hidden: the button at the very bottom shows them.
 The chips at the top filter by context (kitchen, cat, garden…), and you can tick several. The
 magnifier searches all tasks, up-to-date ones included.
 
-**A task's three buttons** `[always]`
+**A task's three buttons** `[several members]`
 The calendar: it was done on another day, by someone else, or by several people. The "!": you
 hand it out for today. The tick: done by me, now.
+`[alone in the household]`, instead: **A task's two buttons** — The calendar: it was done on
+another day. The tick: done by me, now.
 
-**Handing out a task** `[always]`
+**Handing out a task** `[several members]`
 The "!" sends it in red to the top of the home screen of the other members who can see it, with
 reminders at 12:00, 16:00 and 20:00, until someone does it. Tap the "!" again to cancel.
 
@@ -409,9 +414,10 @@ How often the task comes back. Everyone can vote, and "more info" gives the deta
 It does not change when the task becomes overdue: it only ranks overdue tasks to pick the "Most
 urgent" one.
 
-**Doing the task** `[always]`
+**Doing the task** `[several members]`
 "Mark as done", "Already done" for another day or another person, "Together" for a task done by
 several people, and the "!" to hand it out.
+`[alone in the household]`, instead: "Mark as done", and "Already done" for another day.
 
 **History** `[always]`
 Who did it and when, and what changed. You can correct or delete a completion.

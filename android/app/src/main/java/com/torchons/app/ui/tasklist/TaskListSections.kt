@@ -44,6 +44,7 @@ internal fun TaskListContextBar(
     onClear: () -> Unit,
     onToggle: (String) -> Unit,
     onSearch: () -> Unit,
+    memberCount: Int,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
@@ -85,7 +86,7 @@ internal fun TaskListContextBar(
         IconButton(onClick = onSearch) {
             Icon(Icons.Default.Search, contentDescription = stringResource(R.string.task_list_search_open_cd))
         }
-        HelpButton(HelpScreen.TASK_LIST)
+        HelpButton(HelpScreen.TASK_LIST, memberCount = memberCount)
     }
 }
 

@@ -32,6 +32,7 @@ fun HomeGreeting(
     onRate: () -> Unit,
     onRateNeedsNetwork: () -> Unit,
     onSeeFoyer: () -> Unit,
+    memberCount: Int? = null,
 ) {
     val isOnline = LocalIsOnline.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,7 +62,7 @@ fun HomeGreeting(
                     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 )
             }
-            HelpButton(HelpScreen.HOME, tint = MaterialTheme.colorScheme.primary)
+            HelpButton(HelpScreen.HOME, tint = MaterialTheme.colorScheme.primary, memberCount = memberCount)
         }
         ModuleOffNoticeHost(onSee = onSeeFoyer)
     }

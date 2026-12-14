@@ -20,9 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
@@ -55,8 +53,6 @@ import androidx.compose.material3.Text
 import com.torchons.app.ui.common.PrimaryTopBar
 import com.torchons.app.ui.common.ReloadOnReconnect
 import com.torchons.app.ui.common.showUserError
-import com.torchons.app.ui.help.HelpButton
-import com.torchons.app.ui.help.HelpScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -308,21 +304,7 @@ fun TaskDetailScreen(
                 title = uiState.task?.title ?: stringResource(R.string.task_detail_title_fallback),
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { uiState.task?.let { onClone(it.id) } }) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = stringResource(R.string.task_detail_clone_cd),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    IconButton(onClick = { uiState.task?.let { onEdit(it.id) } }) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.task_detail_edit_cd),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    HelpButton(HelpScreen.TASK_DETAIL, tint = MaterialTheme.colorScheme.onPrimary)
+                    TaskDetailTopBarActions(uiState.task?.id, uiState.userNames.size, onClone, onEdit)
                 },
             )
         }
