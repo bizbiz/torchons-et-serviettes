@@ -6,7 +6,10 @@ bulle « Noter une tâche », écran de bienvenue, carte « Un mot de Quentin »
 (`aide-textes-brouillon.md`), dogfoodé sur le Pixel de Quentin. Passage `android-design` fait le
 14/12 sur l'émulateur (clair, sombre, police 1.3) : feuille d'aide arrêtée sous la barre d'état,
 boutons de « Un mot de Quentin » empilés, flèche de miniature gardée, section « Valider » et
-message de la bulle réécrits ; le message de la bulle reste à voir sur le téléphone.
+message de la bulle réécrits ; le message de la bulle reste à voir sur le téléphone. Même jour
+(bd90d2e) : les sections qui décrivent le « ! » suivent le nombre de membres (variante « seul au
+foyer ») et la mini-barre de bienvenue perd Stats comme la vraie ; vu pour un foyer d'un seul
+membre, le foyer à deux et la mini-barre attendent le dogfood.
 
 ## Pourquoi
 
