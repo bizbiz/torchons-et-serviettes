@@ -138,9 +138,12 @@ une tâche à un seul assigné. L'app en garde une copie, `util/BonusMalus.kt`, 
 💰 et la feuille ⓘ des points restent justes hors ligne : `CompletionChecks.preview` demande au
 serveur et, sans réponse, calcule depuis Room (validations en attente comprises) et la config du
 foyer mise en cache (`BonusConfigCache`, défauts tant qu'elle n'a jamais été lue). Les deux côtés
-sont testés contre `shared/test-vectors/bonus_malus.json`, comme le gel. Écart connu, non
-tranché : pour `monthly_variable`, la date prévue du serveur part du mois en cours, celle de
-`TaskUrgencyCalculator` du mois de la dernière validation ; `BonusMalus.kt` suit le serveur.
+sont testés contre `shared/test-vectors/bonus_malus.json`, comme le gel. Pour
+`monthly_variable`, le délai (date prévue et intervalle du cycle) est celui du mois de la
+DERNIÈRE validation, des deux côtés (décidé le 14/12/2026 ; `monthly_variable_days`, pas de
+saut au changement de mois ; mois absent : moyenne entière). Le serveur lit ce mois en UTC, les
+écrans de l'app dans le fuseau du téléphone : une validation entre minuit local et minuit UTC
+un dernier jour de mois peut diverger.
 
 ## Ordre de synchronisation
 

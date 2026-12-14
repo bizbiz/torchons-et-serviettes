@@ -132,9 +132,11 @@ with a single assignee. The app keeps a copy, `util/BonusMalus.kt`, so that the 
 points ⓘ sheet stay right offline: `CompletionChecks.preview` asks the server and, without an
 answer, computes from Room (pending completions included) and the cached household config
 (`BonusConfigCache`, defaults until it has been read once). Both sides are tested against
-`shared/test-vectors/bonus_malus.json`, like the freeze. Known gap, not settled: for
-`monthly_variable`, the server's due date starts from the current month, `TaskUrgencyCalculator`'s
-from the month of the last completion; `BonusMalus.kt` follows the server.
+`shared/test-vectors/bonus_malus.json`, like the freeze. For `monthly_variable`, the delay
+(due date and cycle interval) is the one of the month of the LAST completion, on both sides
+(decided 2026-12-14; `monthly_variable_days`, no jump at the month change; month absent: integer
+mean). The server reads that month in UTC, the app's screens in the phone's zone: a completion
+between local and UTC midnight on the last day of a month can differ.
 
 ## Sync ordering
 

@@ -31,7 +31,11 @@ from app.models.foyer_bonus_config import FoyerBonusConfig
 from app.models.task import Task
 from app.models.task_assignment import TaskAssignment
 from app.models.task_effort import TaskEffort
-from app.services.recurrence import compute_due_date, interval_hours
+from app.services.recurrence import (
+    compute_due_date,
+    interval_hours,
+    monthly_variable_days,
+)
 
 
 @dataclass(frozen=True)
@@ -182,6 +186,15 @@ def compute_multiplier(
         return _neutral()
 
     interval_days = hours / 24.0
+    if (
+        recurrence_rule.get("type") == "monthly_variable"
+        and last_completed_before_this is not None
+    ):
+        # Same delay as the due date (month of the last completion, decided
+        # 2026-12-14); `interval_hours` keeps the current month for projection.py.
+        interval_days = float(
+            monthly_variable_days(recurrence_rule, last_completed_before_this)
+        )
     if interval_days <= 0:
         return _neutral()
 

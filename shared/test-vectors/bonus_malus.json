@@ -4,7 +4,7 @@
     "backend/tests/test_bonus_malus_vectors.py",
     "android/app/src/test/java/com/torchons/app/util/BonusMalusTest.kt"
   ],
-  "note": "Changing the formula means changing this table, and both tests fail until both sides follow. `now` is the server clock: `calendar` and `monthly_variable` read it (not the completion date). Every case is hand-derived from the rule, not recorded from either implementation.",
+  "note": "Changing the formula means changing this table, and both tests fail until both sides follow. `now` is the server clock: `calendar` reads it (not the completion date); `monthly_variable` reads the month of the last completion (decided 2026-12-14). Every case is hand-derived from the rule, not recorded from either implementation.",
   "default_config": {
     "seuil_malus_strict": 0.10, "seuil_malus_normal": 0.30, "seuil_malus_souple": 0.50,
     "seuil_bonus_strict": 0.10, "seuil_bonus_normal": 0.20, "seuil_bonus_souple": 0.40,
@@ -99,9 +99,11 @@
 
     {"name": "monthly_variable, same days every month", "now": "2026-06-13", "rule": {"type": "monthly_variable", "days_per_month": {"1": 10, "2": 10, "3": 10, "4": 10, "5": 10, "6": 10, "7": 10, "8": 10, "9": 10, "10": 10, "11": 10, "12": 10}}, "tolerance": "NORMAL", "completed_at": "2026-06-13T12:00:00Z", "last_before": "2026-06-01T12:00:00Z", "first_before": "2026-06-01T12:00:00Z", "count_before": 2, "base_points": 4, "participants": 1,
      "expect": {"reason": "BONUS_RETARD", "multiplier": 1.5, "days_early": 0, "days_late": 2, "final_points": 6}},
-    {"name": "monthly_variable: the server reads the CURRENT month (June = 10 days), not the month of the last completion (May = 30)", "now": "2026-06-13", "rule": {"type": "monthly_variable", "days_per_month": {"1": 30, "2": 30, "3": 30, "4": 30, "5": 30, "6": 10, "7": 30, "8": 30, "9": 30, "10": 30, "11": 30, "12": 30}}, "tolerance": "NORMAL", "completed_at": "2026-06-13T12:00:00Z", "last_before": "2026-05-25T12:00:00Z", "first_before": "2026-05-25T12:00:00Z", "count_before": 2, "base_points": 4, "participants": 1,
-     "expect": {"reason": "BONUS_RETARD", "multiplier": 1.5, "days_early": 0, "days_late": 9, "final_points": 6}},
-    {"name": "monthly_variable, current month missing: next listed month's 1st, interval 30.44", "now": "2026-06-13", "rule": {"type": "monthly_variable", "days_per_month": {"7": 10}}, "tolerance": "NORMAL", "completed_at": "2026-06-13T12:00:00Z", "last_before": "2026-05-25T12:00:00Z", "first_before": "2026-05-25T12:00:00Z", "count_before": 2, "base_points": 40, "participants": 1,
-     "expect": {"reason": "MALUS_AVANCE", "multiplier": 0.7919091421062512, "days_early": 18, "days_late": 0, "final_points": 32}}
+    {"name": "monthly_variable: the delay is the one of the month of the LAST completion (May = 30), not the current month (June = 10)", "now": "2026-06-13", "rule": {"type": "monthly_variable", "days_per_month": {"1": 30, "2": 30, "3": 30, "4": 30, "5": 30, "6": 30, "7": 30, "8": 30, "9": 30, "10": 30, "11": 30, "12": 30, "6": 10}}, "tolerance": "NORMAL", "completed_at": "2026-06-13T12:00:00Z", "last_before": "2026-05-25T12:00:00Z", "first_before": "2026-05-25T12:00:00Z", "count_before": 2, "base_points": 40, "participants": 1,
+     "expect": {"reason": "MALUS_AVANCE", "multiplier": 0.9523809523809523, "days_early": 11, "days_late": 0, "final_points": 38}},
+    {"name": "monthly_variable across a month change: done 30 June (June = 14 days), validated 9 July (July = 3): due 14 July, not 3 July", "now": "2026-07-09", "rule": {"type": "monthly_variable", "days_per_month": {"1": 30, "2": 30, "3": 30, "4": 30, "5": 30, "6": 30, "7": 30, "8": 30, "9": 30, "10": 30, "11": 30, "12": 30, "6": 14, "7": 3}}, "tolerance": "NORMAL", "completed_at": "2026-07-09T12:00:00Z", "last_before": "2026-06-30T12:00:00Z", "first_before": "2026-06-30T12:00:00Z", "count_before": 2, "base_points": 40, "participants": 1,
+     "expect": {"reason": "MALUS_AVANCE", "multiplier": 0.9591836734693877, "days_early": 5, "days_late": 0, "final_points": 38}},
+    {"name": "monthly_variable, month of the last completion missing: integer mean of the entries (10 and 21 -> 15)", "now": "2026-06-03", "rule": {"type": "monthly_variable", "days_per_month": {"6": 10, "7": 21}}, "tolerance": "NORMAL", "completed_at": "2026-06-03T12:00:00Z", "last_before": "2026-05-25T12:00:00Z", "first_before": "2026-05-25T12:00:00Z", "count_before": 2, "base_points": 40, "participants": 1,
+     "expect": {"reason": "MALUS_AVANCE", "multiplier": 0.9285714285714286, "days_early": 6, "days_late": 0, "final_points": 37}}
   ]
 }

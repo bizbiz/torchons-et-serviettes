@@ -21,7 +21,8 @@ import kotlin.math.min
  * Same conventions as the server:
  * - whole days in UTC (the completion date and the due date are UTC dates);
  * - [Instant]s are strictly BEFORE the chosen date, the caller selects them;
- * - `today` is the server's `now`: `calendar` and `monthly_variable` read it, not the chosen date;
+ * - `today` is the server's `now`: `calendar` reads it, not the chosen date; `monthly_variable`
+ *   reads the month of the last completion (decided 2026-12-14);
  * - the nominal interval is the float one of `interval_hours`, not the rounded
  *   `TaskUrgencyCalculator.nominalIntervalDays` (which sizes the orange window only);
  * - Python's `round` is banker's rounding, hence `Math.rint`.
@@ -106,7 +107,7 @@ object BonusMalus {
         if (rule == null) return ONE_OFF_OR_UNJUDGED
         if (countBefore == 0) return Result(1.0, FIRST_COMPLETION)
 
-        val intervalDays = intervalDays(rule, today) ?: return ONE_OFF_OR_UNJUDGED
+        val intervalDays = intervalDays(rule, lastBefore) ?: return ONE_OFF_OR_UNJUDGED
         if (!(intervalDays > 0.0)) return ONE_OFF_OR_UNJUDGED
 
         val due = serverDueDate(rule, lastBefore, firstBefore, today) ?: return ONE_OFF_OR_UNJUDGED
@@ -171,14 +172,16 @@ object BonusMalus {
         )
     }
 
-    /** Twin of `interval_hours(rule) / 24.0`, null where the server has none (infinite). */
-    internal fun intervalDays(rule: RecurrenceRule, today: LocalDate): Double? {
+    /**
+     * Twin of the cycle interval of `compute_multiplier`, null where the server has none
+     * (infinite). It is `interval_hours(rule) / 24.0`, except for `monthly_variable` with a last
+     * completion: then it is the delay of the due date (month of that completion, decided
+     * 2026-12-14), not the current month's.
+     */
+    internal fun intervalDays(rule: RecurrenceRule, last: Instant?): Double? {
         val hours = when (rule.type) {
             "interval" -> (rule.everyNDays ?: 1) * 24.0
-            "monthly_variable" -> {
-                val n = rule.daysPerMonth?.get(today.monthValue.toString())
-                if (n != null && n != 0) n.toDouble() * 24.0 else 30.44 * 24.0
-            }
+            "monthly_variable" -> monthlyVariableDays(rule, last) * 24.0
             "calendar" -> {
                 val count = rule.months?.takeIf { it.isNotEmpty() }?.size ?: 1
                 (365.0 / max(1, count)) * 24.0
@@ -193,10 +196,21 @@ object BonusMalus {
     private fun anniversaryMonths(rule: RecurrenceRule): Int = (rule.everyNMonths ?: 12).coerceIn(1, 1200)
 
     /**
+     * Twin of `monthly_variable_days`: the delay of the month of the last completion (UTC month),
+     * else the integer mean of the entries, 30 when there are none. No completion: the month
+     * is unknown, the 30.44-day fallback of `interval_hours` applies.
+     */
+    private fun monthlyVariableDays(rule: RecurrenceRule, last: Instant?): Double {
+        if (last == null) return 30.44
+        val month = last.atZone(ZoneOffset.UTC).monthValue.toString()
+        val n = rule.daysPerMonth?.get(month)
+        return (n ?: TaskUrgencyCalculator.nominalIntervalDays(rule)).toDouble()
+    }
+
+    /**
      * Twin of `compute_due_date(rule, last, first_completed=first)` for a task that was done.
-     * Delegates to [TaskUrgencyCalculator.computeDueDate] (the due date the screens show), except
-     * `monthly_variable`, where the two differ: the server reads the interval of the CURRENT
-     * month (`now.month`), the screen the one of the month of the last completion.
+     * Delegates to [TaskUrgencyCalculator.computeDueDate], the due date the screens show: for
+     * `monthly_variable` both read the month of the last completion (decided 2026-12-14).
      */
     internal fun serverDueDate(
         rule: RecurrenceRule,
@@ -205,7 +219,6 @@ object BonusMalus {
         today: LocalDate,
     ): LocalDate? {
         if (last == null) return null
-        if (rule.type == "monthly_variable") return monthlyVariableDue(rule, last, today)
         return TaskUrgencyCalculator.computeDueDate(
             lastCompletedAt = last.toString(),
             rule = rule,
@@ -214,22 +227,5 @@ object BonusMalus {
             today = today,
             firstCompletedAt = first?.toString(),
         )
-    }
-
-    private fun monthlyVariableDue(rule: RecurrenceRule, last: Instant, today: LocalDate): LocalDate? {
-        val dpm = rule.daysPerMonth ?: emptyMap()
-        val n = dpm[today.monthValue.toString()]
-        if (n == null) {
-            // Server: the next month that has an entry, its 1st (a quirk kept as is).
-            for (offset in 1..12) {
-                val m = ((today.monthValue - 1 + offset) % 12) + 1
-                if (dpm.containsKey(m.toString())) {
-                    val year = today.year + (today.monthValue - 1 + offset) / 12
-                    return LocalDate.of(year, m, 1)
-                }
-            }
-            return null
-        }
-        return last.atZone(ZoneOffset.UTC).toLocalDate().plusDays(n.toLong())
     }
 }

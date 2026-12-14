@@ -149,6 +149,27 @@ def next_anniversary_due(rule: dict, first: date, last: date) -> date:
     )
 
 
+def monthly_variable_days(rule: dict, last_completed: datetime) -> int:
+    """Delay in days of a `monthly_variable` rule after a completion.
+
+    The delay is the `days_per_month` entry of the month of `last_completed`
+    (UTC month, like the rest of the urgency model), not of the current month
+    (decided 2026-12-14). Month absent: integer mean of the entries (floor,
+    entries > 0 only), 30 when there is none, like
+    `TaskUrgencyCalculator.nominalIntervalDays`. Mirrored in BonusMalus.kt.
+    """
+    dpm = rule.get("days_per_month") or {}
+    if last_completed.tzinfo is not None:
+        last_completed = last_completed.astimezone(timezone.utc)
+    n = dpm.get(str(last_completed.month))
+    if isinstance(n, (int, float)):
+        return int(n)
+    vals = [v for v in dpm.values() if isinstance(v, (int, float)) and v > 0]
+    if vals:
+        return max(1, int(sum(vals)) // len(vals))
+    return 30
+
+
 def next_due(
     rule: dict | None,
     last_completed: datetime | None,
@@ -173,23 +194,11 @@ def next_due(
         return last_completed + timedelta(days=n)
 
     elif rtype == "monthly_variable":
-        # Recurrence variable par mois : days_per_month = {"1": 30, "7": 3, ...}.
-        # Avec la v0.27, le format canonique est toujours 12 entrees, donc le
-        # cas "mois manquant" ne devrait plus arriver — on garde quand meme un
-        # fallback pour les anciens enregistrements eventuels.
-        dpm = rule.get("days_per_month", {})
-        current_month = str(now.month)
-        n_days = dpm.get(current_month)
-        if n_days is None:
-            for offset in range(1, 13):
-                m = ((now.month - 1 + offset) % 12) + 1
-                if str(m) in dpm:
-                    year = now.year + ((now.month - 1 + offset) // 12)
-                    return datetime(year, m, 1, tzinfo=timezone.utc)
-            return None
+        # days_per_month = {"1": 30, "7": 3, ...}. Decided 2026-12-14: the delay
+        # is the one of the month of the LAST completion, not the current month.
         if last_completed is None:
             return now
-        return last_completed + timedelta(days=n_days)
+        return last_completed + timedelta(days=monthly_variable_days(rule, last_completed))
 
     elif rtype == "calendar":
         return calendar_due(rule, last_completed, now, _orange_window_days(rule))
